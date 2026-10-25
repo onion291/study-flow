@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { computeReplan, type TextbookLike } from "./replan";
+import { computeReplan, suggestEndDate, type TextbookLike } from "./replan";
 import type { WeekdaySetting } from "./planner";
 
 const settings: WeekdaySetting[] = [0, 1, 2, 3, 4, 5, 6].map((w) => ({
@@ -21,6 +21,27 @@ const tb: TextbookLike = {
 };
 
 describe("redistribution", () => {
+  it("preserves completed work on an excluded date and redistributes all remaining units", () => {
+    const r = computeReplan(tb, [
+      { id: "done", date: "2026-10-23", unit_start: 1, unit_end: 5, completed_amount: 5 },
+      { id: "pending", date: "2026-10-24", unit_start: 6, unit_end: 10, completed_amount: 0 },
+    ], settings, "2026-10-23", ["2026-10-23", "2026-10-24"]);
+    expect(r.keep.map((i) => [i.date, i.completed_amount])).toEqual([["2026-10-23", 5]]);
+    expect(r.remove).toEqual(["pending"]);
+    if (!r.result.ok) throw new Error("Expected feasible plan");
+    expect(r.result.items.map((i) => i.date)).toEqual(["2026-10-25", "2026-10-26", "2026-10-27"]);
+    expect(r.result.items.reduce((sum, i) => sum + i.unit_end - i.unit_start + 1, 0)).toBe(35);
+  });
+
+  it("reports no days when every available date is excluded", () => {
+    const r = computeReplan({ ...tb, start_date: "2026-10-27" }, [], settings, "2026-10-27", ["2026-10-27"]);
+    expect(r.result).toMatchObject({ ok: false, reason: "no_days" });
+  });
+
+  it("respects excluded dates when suggesting a later deadline", () => {
+    expect(suggestEndDate({ ...tb, start_date: "2026-10-27", unit_type: "day", end_unit: 2 }, [], settings,
+      "2026-10-27", ["2026-10-28"])).toBe("2026-10-29");
+  });
   it("keeps completed work and spreads only what is left", () => {
     const items = [
       { id: "a", date: "2026-10-20", unit_start: 1, unit_end: 5, completed_amount: 5 },
