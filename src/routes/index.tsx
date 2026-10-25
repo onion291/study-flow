@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "StudyFlow 스터디플로우 — 교재 분량 자동 학습 플래너" },
       { name: "description", content: "교재 분량과 목표일, 요일별 과목을 입력하면 공부할 날짜에 맞춰 학습량을 자동으로 나눠 드려요." },
       { property: "og:title", content: "StudyFlow 스터디플로우" },

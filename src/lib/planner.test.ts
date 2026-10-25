@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { generatePlan, studyDates, slotAmount, todayKST, weekdayOf, type WeekdaySetting } from "./planner";
+import { generatePlan, studyDates, slotAmount, todayKST, weekdayOf, defaultStudyPeriod, addMonth, type WeekdaySetting } from "./planner";
 
 const MATH = "math";
 const mwf: WeekdaySetting[] = [0, 1, 2, 3, 4, 5, 6].map((w) => ({
@@ -9,6 +9,23 @@ const mwf: WeekdaySetting[] = [0, 1, 2, 3, 4, 5, 6].map((w) => ({
 }));
 
 describe("planner", () => {
+  it("excludes specific dates while retaining weekly study settings", () => {
+    expect(studyDates("2026-10-23", "2026-10-30", MATH, mwf, ["2026-10-26"])).toEqual([
+      "2026-10-23", "2026-10-28", "2026-10-30",
+    ]);
+  });
+
+  it("defaults to today in Korea through one calendar month later", () => {
+    expect(defaultStudyPeriod(new Date("2026-10-24T15:30:00Z"))).toEqual({
+      start_date: "2026-10-25", end_date: "2026-11-25",
+    });
+  });
+
+  it("clamps the one-month period at month end and handles year rollover", () => {
+    expect(addMonth("2026-01-31")).toBe("2026-02-28");
+    expect(addMonth("2028-01-31")).toBe("2028-02-29");
+    expect(addMonth("2026-12-25")).toBe("2027-01-25");
+  });
   it("only uses Mon/Wed/Fri study days for 2026.10.23~2026.11.21", () => {
     const dates = studyDates("2026-10-23", "2026-11-21", MATH, mwf);
     expect(dates.every((d) => [1, 3, 5].includes(weekdayOf(d)))).toBe(true);

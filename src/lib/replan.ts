@@ -39,6 +39,7 @@ export function computeReplan(
   items: ItemLike[],
   settings: WeekdaySetting[],
   fromDate: string,
+  excludedDates: readonly string[] = [],
 ): {
   keep: ItemLike[];
   remove: string[];
@@ -56,7 +57,7 @@ export function computeReplan(
   const remaining = Math.max(0, t.end_unit - cursor + 1);
   const start = fromDate > t.start_date ? fromDate : t.start_date;
   const used = new Set(keep.map((k) => k.date));
-  const dates = studyDates(start, t.end_date, t.subject_id, settings).filter((d) => !used.has(d));
+  const dates = studyDates(start, t.end_date, t.subject_id, settings, excludedDates).filter((d) => !used.has(d));
   const result = generatePlan({
     nextUnit: cursor,
     remaining,
@@ -74,11 +75,12 @@ export function suggestEndDate(
   items: ItemLike[],
   settings: WeekdaySetting[],
   fromDate: string,
+  excludedDates: readonly string[] = [],
 ): string | null {
   let end = t.end_date;
   for (let i = 0; i < 730; i++) {
     end = addDays(end, 1);
-    if (computeReplan({ ...t, end_date: end }, items, settings, fromDate).result.ok) return end;
+    if (computeReplan({ ...t, end_date: end }, items, settings, fromDate, excludedDates).result.ok) return end;
   }
   return null;
 }

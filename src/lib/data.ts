@@ -20,7 +20,34 @@ export const keys = {
   weekdays: ["weekdays"] as const,
   textbooks: ["textbooks"] as const,
   items: ["plan_items"] as const,
+  excludedDates: ["excluded_study_dates"] as const,
 };
+
+export function useExcludedDates() {
+  return useQuery({
+    queryKey: keys.excludedDates,
+    queryFn: async () => {
+      const dates: string[] = [];
+      for (let from = 0; ; from += 1000) {
+        const rows = check(await supabase.from("excluded_study_dates").select("date").order("date").range(from, from + 999));
+        dates.push(...rows.map((row) => row.date));
+        if (rows.length < 1000) break;
+      }
+      return dates;
+    },
+  });
+}
+
+export function useSetExcludedDate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ date, excluded }: { date: string; excluded: boolean }) => {
+      if (excluded) check(await supabase.from("excluded_study_dates").upsert({ date }).select("date"));
+      else check(await supabase.from("excluded_study_dates").delete().eq("date", date).select("date"));
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.excludedDates }),
+  });
+}
 
 export function useSubjects() {
   return useQuery({

@@ -19,7 +19,7 @@ import { completedUnits, totalUnits } from "@/lib/replan";
 import { daysBetween, formatDate, todayKST, UNIT_LABEL, slotAmount } from "@/lib/planner";
 
 export const Route = createFileRoute("/_authenticated/textbooks/$id")({
-  head: () => ({ meta: [{ title: "교재 상세 · StudyFlow" }, { name: "description", content: "교재별 학습 일정과 진행률" }, { property: "og:title", content: "교재 상세 · StudyFlow" }, { property: "og:description", content: "교재별 학습 일정과 진행률" }] }),
+  head: () => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { title: "교재 상세 · StudyFlow" }, { name: "description", content: "교재별 학습 일정과 진행률" }, { property: "og:title", content: "교재 상세 · StudyFlow" }, { property: "og:description", content: "교재별 학습 일정과 진행률" }] }),
   component: TextbookDetail,
 });
 

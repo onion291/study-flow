@@ -7,12 +7,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { TextbookForm, emptyTextbook, type TextbookValues } from "@/components/TextbookForm";
 import { PlanPreview } from "@/components/PlanPreview";
-import { persistPlan, usePlanItems, useTextbooks, useWeekdays } from "@/lib/data";
+import { persistPlan, usePlanItems, useTextbooks, useWeekdays, useExcludedDates } from "@/lib/data";
 import { computeReplan, suggestEndDate, type TextbookLike } from "@/lib/replan";
 import { overloadedDates } from "@/lib/overload";
 
 export const Route = createFileRoute("/_authenticated/textbooks/new")({
-  head: () => ({ meta: [{ title: "교재 추가 · StudyFlow" }, { name: "description", content: "새 교재를 등록하고 학습 계획을 자동으로 만듭니다." }, { property: "og:title", content: "교재 추가 · StudyFlow" }, { property: "og:description", content: "새 교재 등록과 자동 계획 생성" }] }),
+  head: () => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { title: "교재 추가 · StudyFlow" }, { name: "description", content: "새 교재를 등록하고 학습 계획을 자동으로 만듭니다." }, { property: "og:title", content: "교재 추가 · StudyFlow" }, { property: "og:description", content: "새 교재 등록과 자동 계획 생성" }] }),
   component: NewTextbook,
 });
 
@@ -22,19 +22,20 @@ function NewTextbook() {
   const { data: weekdays = [] } = useWeekdays();
   const { data: items = [] } = usePlanItems();
   const { data: textbooks = [] } = useTextbooks();
+  const { data: excludedDates = [], isPending: exclusionsLoading, isError: exclusionsError } = useExcludedDates();
   const [values, setValues] = useState<TextbookValues | null>(null);
   const [saving, setSaving] = useState(false);
 
   const plan = useMemo(() => {
-    if (!values) return null;
+    if (!values || exclusionsLoading || exclusionsError) return null;
     const t: TextbookLike = { id: "new", ...values, unit_type: values.unit_type };
-    const r = computeReplan(t, [], weekdays, values.start_date);
-    const suggested = r.result.ok ? null : suggestEndDate(t, [], weekdays, values.start_date);
+    const r = computeReplan(t, [], weekdays, values.start_date, excludedDates);
+    const suggested = r.result.ok ? null : suggestEndDate(t, [], weekdays, values.start_date, excludedDates);
     const typeOf = (id: string) =>
       id === "new" ? values.unit_type : textbooks.find((x) => x.id === id && x.status === "active")?.unit_type;
     const all = [...items, ...(r.result.ok ? r.result.items.map((s) => ({ ...s, textbook_id: "new" })) : [])];
     return { ...r, suggested, overloads: overloadedDates(all, typeOf) };
-  }, [values, weekdays, items, textbooks]);
+  }, [values, weekdays, items, textbooks, excludedDates, exclusionsLoading, exclusionsError]);
 
   async function save() {
     if (!values || !plan?.result.ok) return;
@@ -61,8 +62,10 @@ function NewTextbook() {
     <div className="mx-auto max-w-3xl space-y-6">
       <Link to="/textbooks" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" /> 교재 목록</Link>
       <h1 className="text-2xl font-bold">새 교재 추가</h1>
+      <Link to="/calendar" className="inline-flex text-sm text-accent underline">달력 · 제외 날짜 설정 ({excludedDates.length}일)</Link>
+      {exclusionsError && <p className="text-sm text-destructive">제외 날짜를 불러오지 못했습니다. 다시 시도해 주세요.</p>}
       <div className="card-soft p-5 sm:p-6">
-        <TextbookForm initial={values ?? emptyTextbook()} submitLabel={values ? "다시 계산하기" : "학습 계획 미리보기"} onSubmit={setValues} />
+        <TextbookForm initial={values ?? emptyTextbook()} submitLabel={values ? "다시 계산하기" : "학습 계획 미리보기"} onSubmit={setValues} busy={exclusionsLoading || exclusionsError} />
       </div>
       {plan && values && (
         <div className="card-soft space-y-4 p-5 sm:p-6">

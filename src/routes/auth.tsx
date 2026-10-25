@@ -10,6 +10,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "로그인 · StudyFlow" },
       { name: "description", content: "StudyFlow에 로그인하거나 회원가입하세요." },
       { property: "og:title", content: "로그인 · StudyFlow" },

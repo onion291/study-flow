@@ -40,6 +40,20 @@ export function addDays(d: string, n: number): string {
   return new Date(toUTC(d) + n * 86400000).toISOString().slice(0, 10);
 }
 
+/** Same day next calendar month, clamped to the last day of that month. */
+export function addMonth(d: string): string {
+  const date = new Date(toUTC(d));
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth() + 1;
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month, Math.min(date.getUTCDate(), lastDay))).toISOString().slice(0, 10);
+}
+
+export function defaultStudyPeriod(now: Date = new Date()) {
+  const start_date = todayKST(now);
+  return { start_date, end_date: addMonth(start_date) };
+}
+
 export function weekdayOf(d: string): number {
   return new Date(toUTC(d)).getUTCDay();
 }
@@ -64,13 +78,15 @@ export function studyDates(
   end: string,
   subjectId: string | null,
   settings: WeekdaySetting[],
+  excludedDates: readonly string[] = [],
 ): string[] {
   const out: string[] = [];
   if (!subjectId || start > end) return out;
   const map = new Map(settings.map((s) => [s.weekday, s]));
+  const excluded = new Set(excludedDates);
   for (let d = start; d <= end; d = addDays(d, 1)) {
     const s = map.get(weekdayOf(d));
-    if (s && !s.is_rest && s.subject_ids.includes(subjectId)) out.push(d);
+    if (s && !s.is_rest && s.subject_ids.includes(subjectId) && !excluded.has(d)) out.push(d);
   }
   return out;
 }
@@ -111,7 +127,9 @@ export function generatePlan(opts: {
     let left = remaining;
     for (let i = 0; i < needed; i++) {
       const amt = Math.min(per, left);
-      items.push({ date: dates[i]!, unit_start: cursor, unit_end: cursor + amt - 1 });
+      const date = dates[i];
+      if (!date) continue;
+      items.push({ date, unit_start: cursor, unit_end: cursor + amt - 1 });
       cursor += amt;
       left -= amt;
     }
@@ -133,7 +151,9 @@ export function generatePlan(opts: {
   for (let i = 0; i < n; i++) {
     const amt = base + (i < extra ? 1 : 0);
     if (amt <= 0) continue;
-    items.push({ date: dates[i]!, unit_start: cursor, unit_end: cursor + amt - 1 });
+    const date = dates[i];
+    if (!date) continue;
+    items.push({ date, unit_start: cursor, unit_end: cursor + amt - 1 });
     cursor += amt;
   }
   return { ok: true, items, availableDays: n };
