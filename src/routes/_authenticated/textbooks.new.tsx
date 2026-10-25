@@ -12,7 +12,7 @@ import { computeReplan, suggestEndDate, type TextbookLike } from "@/lib/replan";
 import { overloadedDates } from "@/lib/overload";
 
 export const Route = createFileRoute("/_authenticated/textbooks/new")({
-  head: () => ({ meta: [{ title: "교재 추가 · StudyFlow" }, { name: "description", content: "새 교재를 등록하고 학습 계획을 자동으로 만듭니다." }, { property: "og:title", content: "교재 추가 · StudyFlow" }, { property: "og:description", content: "새 교재 등록과 자동 계획 생성" }] }),
+  head: () => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { title: "교재 추가 · StudyFlow" }, { name: "description", content: "새 교재를 등록하고 학습 계획을 자동으로 만듭니다." }, { property: "og:title", content: "교재 추가 · StudyFlow" }, { property: "og:description", content: "새 교재 등록과 자동 계획 생성" }] }),
   component: NewTextbook,
 });
 

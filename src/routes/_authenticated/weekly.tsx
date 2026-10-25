@@ -12,7 +12,7 @@ import { keys, useSubjects, useWeekdays } from "@/lib/data";
 import { WEEKDAY_LABELS, type WeekdaySetting } from "@/lib/planner";
 
 export const Route = createFileRoute("/_authenticated/weekly")({
-  head: () => ({ meta: [{ title: "요일별 과목 설정 · StudyFlow" }, { name: "description", content: "요일마다 공부할 과목을 설정합니다." }, { property: "og:title", content: "요일별 과목 설정 · StudyFlow" }, { property: "og:description", content: "요일마다 공부할 과목 설정" }] }),
+  head: () => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { title: "요일별 과목 설정 · StudyFlow" }, { name: "description", content: "요일마다 공부할 과목을 설정합니다." }, { property: "og:title", content: "요일별 과목 설정 · StudyFlow" }, { property: "og:description", content: "요일마다 공부할 과목 설정" }] }),
   component: WeeklyPage,
 });
 

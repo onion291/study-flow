@@ -17,7 +17,7 @@ import { addDays, formatDate, slotAmount, todayKST, WEEKDAY_LABELS, weekdayOf } 
 import { overloadedDates } from "@/lib/overload";
 
 export const Route = createFileRoute("/_authenticated/calendar")({
-  head: () => ({ meta: [{ title: "학습 달력 · StudyFlow" }, { name: "description", content: "월간 학습 일정과 날짜별 목록" }, { property: "og:title", content: "학습 달력 · StudyFlow" }, { property: "og:description", content: "월간 학습 일정" }] }),
+  head: () => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { title: "학습 달력 · StudyFlow" }, { name: "description", content: "월간 학습 일정과 날짜별 목록" }, { property: "og:title", content: "학습 달력 · StudyFlow" }, { property: "og:description", content: "월간 학습 일정" }] }),
   component: CalendarPage,
 });
 

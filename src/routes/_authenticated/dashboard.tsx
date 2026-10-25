@@ -9,7 +9,7 @@ import { daysBetween, formatDate, slotAmount, todayKST, WEEKDAY_LABELS, weekdayO
 import { overloadedDates } from "@/lib/overload";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "대시보드 · StudyFlow" }, { name: "description", content: "오늘의 학습과 전체 진행률" }, { property: "og:title", content: "대시보드 · StudyFlow" }, { property: "og:description", content: "오늘의 학습과 전체 진행률" }] }),
+  head: () => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { title: "대시보드 · StudyFlow" }, { name: "description", content: "오늘의 학습과 전체 진행률" }, { property: "og:title", content: "대시보드 · StudyFlow" }, { property: "og:description", content: "오늘의 학습과 전체 진행률" }] }),
   component: Dashboard,
 });
 

@@ -7,7 +7,7 @@ import { completedUnits, totalUnits } from "@/lib/replan";
 import { daysBetween, formatDate, todayKST, UNIT_LABEL } from "@/lib/planner";
 
 export const Route = createFileRoute("/_authenticated/textbooks/")({
-  head: () => ({ meta: [{ title: "내 교재 · StudyFlow" }, { name: "description", content: "등록한 교재와 진행률을 확인합니다." }, { property: "og:title", content: "내 교재 · StudyFlow" }, { property: "og:description", content: "교재별 진행률" }] }),
+  head: () => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { title: "내 교재 · StudyFlow" }, { name: "description", content: "등록한 교재와 진행률을 확인합니다." }, { property: "og:title", content: "내 교재 · StudyFlow" }, { property: "og:description", content: "교재별 진행률" }] }),
   component: TextbookList,
 });
 
