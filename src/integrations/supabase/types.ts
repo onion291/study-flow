@@ -14,6 +14,21 @@ export type Database = {
   }
   public: {
     Tables: {
+      excluded_study_dates: {
+        Row: {
+          date: string
+          user_id: string
+        }
+        Insert: {
+          date: string
+          user_id?: string
+        }
+        Update: {
+          date?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       plan_items: {
         Row: {
           completed_amount: number
