@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { PlanPreview } from "@/components/PlanPreview";
-import { persistPlan, type PlanItem, type Textbook, useWeekdays, usePlanItems, useTextbooks } from "@/lib/data";
+import { persistPlan, type PlanItem, type Textbook, useWeekdays, usePlanItems, useTextbooks, useExcludedDates } from "@/lib/data";
 import { computeReplan, suggestEndDate } from "@/lib/replan";
 import { overloadedDates } from "@/lib/overload";
 import { slotAmount, todayKST, UNIT_LABEL } from "@/lib/planner";
@@ -17,13 +17,14 @@ export function ReplanDialog({ textbook, items }: { textbook: Textbook; items: P
   const { data: weekdays = [] } = useWeekdays();
   const { data: allItems = [] } = usePlanItems();
   const { data: textbooks = [] } = useTextbooks();
+  const { data: excludedDates = [], isPending: exclusionsLoading, isError: exclusionsError } = useExcludedDates();
   const today = todayKST();
   const unit = UNIT_LABEL[textbook.unit_type];
 
   const r = useMemo(() => {
-    if (!open) return null;
-    const res = computeReplan(textbook, items, weekdays, today);
-    const suggested = res.result.ok ? null : suggestEndDate(textbook, items, weekdays, today);
+    if (!open || exclusionsLoading || exclusionsError) return null;
+    const res = computeReplan(textbook, items, weekdays, today, excludedDates);
+    const suggested = res.result.ok ? null : suggestEndDate(textbook, items, weekdays, today, excludedDates);
     const removed = new Set(res.remove);
     const others = allItems.filter((i) => !removed.has(i.id) && i.textbook_id !== textbook.id);
     const mineNew = res.result.ok ? res.result.items.map((s) => ({ ...s, textbook_id: textbook.id })) : [];
@@ -31,7 +32,7 @@ export function ReplanDialog({ textbook, items }: { textbook: Textbook; items: P
     const before = items.filter((i) => i.completed_amount < slotAmount(i) && i.date >= today);
     const overdue = items.filter((i) => i.completed_amount < slotAmount(i) && i.date < today);
     return { ...res, suggested, overloads: overloadedDates([...others, ...mineNew], typeOf), before, overdue };
-  }, [open, textbook, items, weekdays, allItems, textbooks, today]);
+  }, [open, textbook, items, weekdays, allItems, textbooks, today, excludedDates, exclusionsLoading, exclusionsError]);
 
   async function save() {
     if (!r?.result.ok) return;
@@ -57,6 +58,8 @@ export function ReplanDialog({ textbook, items }: { textbook: Textbook; items: P
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader><DialogTitle>남은 분량 재분배</DialogTitle></DialogHeader>
+        {exclusionsLoading && <p className="text-sm text-muted-foreground">제외 날짜를 불러오는 중…</p>}
+        {exclusionsError && <p className="text-sm text-destructive">제외 날짜를 불러오지 못했습니다. 다시 시도해 주세요.</p>}
         {r && (
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">

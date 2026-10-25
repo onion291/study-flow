@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useSubjects } from "@/lib/data";
-import { todayKST, addDays, type UnitType } from "@/lib/planner";
+import { defaultStudyPeriod, type UnitType } from "@/lib/planner";
 
 export interface TextbookValues {
   name: string;
@@ -26,7 +26,7 @@ export interface TextbookValues {
 }
 
 export function emptyTextbook(): TextbookValues {
-  const t = todayKST();
+  const period = defaultStudyPeriod();
   return {
     name: "",
     subject_id: "",
@@ -34,8 +34,7 @@ export function emptyTextbook(): TextbookValues {
     start_unit: 1,
     end_unit: 100,
     initial_completed: 0,
-    start_date: t,
-    end_date: addDays(t, 30),
+    ...period,
     units_per_day: 1,
     max_per_day: null,
     day_ranges: {},
