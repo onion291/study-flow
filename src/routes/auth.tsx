@@ -42,7 +42,7 @@ function AuthPage() {
       active = false;
       data.subscription.unsubscribe();
     };
-  }, [navigate]);
+  }, []);
 
   function showError(error: unknown) {
     const message = error instanceof Error ? error.message.toLowerCase() : "";
@@ -117,7 +117,6 @@ function AuthPage() {
         provider: "google",
         options: {
           redirectTo: new URL("/auth", window.location.origin).toString(),
-          skipBrowserRedirect: true,
         },
       });
       if (error) throw error;
