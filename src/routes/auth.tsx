@@ -167,7 +167,7 @@ function AuthPage() {
           </div>
         ) : (
           <>
-            <form onSubmit={submit} className="mt-5 space-y-4">
+            <form method="post" action="/auth" onSubmit={submit} className="mt-5 space-y-4">
               <div className="space-y-1.5">
                 <label htmlFor="auth-email" className="block text-sm font-medium">이메일</label>
                 <input id="auth-email" name="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="이메일 주소" className="h-11 w-full rounded-md border border-input bg-transparent px-3 text-base shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
