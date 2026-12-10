@@ -7,6 +7,7 @@ import { usePlanItems, useSubjects, useTextbooks } from "@/lib/data";
 import { completedUnits, totalUnits } from "@/lib/replan";
 import { daysBetween, formatDate, slotAmount, todayKST, WEEKDAY_LABELS, weekdayOf } from "@/lib/planner";
 import { overloadedDates } from "@/lib/overload";
+import { cheerMessages } from "@/lib/cheer";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { title: "대시보드 · StudyFlow" }, { name: "description", content: "오늘의 학습과 전체 진행률" }, { property: "og:title", content: "대시보드 · StudyFlow" }, { property: "og:description", content: "오늘의 학습과 전체 진행률" }] }),
@@ -35,6 +36,8 @@ function Dashboard() {
   const overdueBooks = [...new Set(overdue.map((i) => i.textbook_id))];
   const upcoming = [...active].filter((t) => t.end_date >= today).sort((a, b) => a.end_date.localeCompare(b.end_date)).slice(0, 4);
   const todayOverload = overloadedDates(activeItems, (id) => byId.get(id)?.unit_type).get(today);
+  const goals = subjects.filter((s) => s.current_score !== null && s.target_score !== null);
+  const encouragement = cheerMessages({ todayTotal: todays.length, todayDone, overdue: overdue.length, overallPct: pct, goalsMet: goals.filter((s) => s.current_score! >= s.target_score!).length, goalsTotal: goals.length }, Number(today.replaceAll("-", ""))).slice(0, 2);
 
   return (
     <div className="space-y-6">
@@ -48,6 +51,13 @@ function Dashboard() {
           <Button asChild variant="outline" className="border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"><Link to="/calendar"><CalendarDays /> 전체 일정 보기</Link></Button>
         </div>
       </section>
+
+      {encouragement.length > 0 && (
+        <section className="card-soft flex flex-wrap items-center gap-2 px-4 py-3 text-sm text-muted-foreground">
+          <span className="font-semibold text-primary">오늘의 응원</span>
+          {encouragement.map((line) => <span key={line}>{line}</span>)}
+        </section>
+      )}
 
       {!isLoading && textbooks.length === 0 ? (
         <div className="card-soft flex flex-col items-center p-10 text-center">
