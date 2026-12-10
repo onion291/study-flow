@@ -22,6 +22,7 @@ export const askTutor = createServerFn({ method: "POST" })
       .from("subjects")
       .select("name, textbook_name, study_range, study_content")
       .eq("id", data.subjectId)
+      .eq("user_id", context.userId)
       .maybeSingle();
     if (sErr || !subject) throw new Error("과목을 찾을 수 없습니다.");
 
@@ -29,12 +30,10 @@ export const askTutor = createServerFn({ method: "POST" })
       .from("chat_messages")
       .select("role, content")
       .eq("subject_id", data.subjectId)
+      .eq("user_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(40);
     if (hErr) throw new Error("대화 기록을 불러오지 못했습니다.");
-
-    const ins = await supabase.from("chat_messages").insert({ subject_id: data.subjectId, role: "user", content: data.message });
-    if (ins.error) throw new Error("질문을 저장하지 못했습니다.");
 
     const ctx = `현재 과목: ${subject.name}\n교재: ${subject.textbook_name ?? "미입력"}\n학습 범위: ${subject.study_range ?? "미입력"}\n공부할 내용: ${subject.study_content ?? "미입력"}\n이 과목과 범위를 참고해서 답해.`;
     const input = [
@@ -55,7 +54,9 @@ export const askTutor = createServerFn({ method: "POST" })
       throw new Error("AI 답변을 받지 못했습니다. 잠시 후 다시 시도해 주세요.");
     }
     if (!text.trim()) text = "답변을 만들지 못했어요. 질문을 조금 다르게 적어 줄래요?";
-    const save = await supabase.from("chat_messages").insert({ subject_id: data.subjectId, role: "assistant", content: text });
+    const userSave = await supabase.from("chat_messages").insert({ subject_id: data.subjectId, user_id: context.userId, role: "user", content: data.message });
+    if (userSave.error) throw new Error("질문을 저장하지 못했습니다.");
+    const save = await supabase.from("chat_messages").insert({ subject_id: data.subjectId, user_id: context.userId, role: "assistant", content: text });
     if (save.error) console.error("save assistant failed", save.error);
     return { reply: text };
   });
