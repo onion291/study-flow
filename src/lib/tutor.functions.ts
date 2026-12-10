@@ -13,6 +13,90 @@ const SYSTEM = `너는 고등학생을 돕는 '풀이 유도형' 학습 도우�
 7. 확실하지 않은 내용은 추측하지 말고 "확실하지 않아"라고 솔직히 말해.
 8. 답변은 짧고 명확하게, 필요하면 목록과 수식(일반 텍스트)을 사용해.`;
 
+type ResponsesStreamEvent = {
+  type?: string;
+  delta?: string;
+  error?: { message?: string };
+};
+
+async function getTutorReply(instructions: string, input: Array<{ role: "user" | "assistant"; content: string }>) {
+  const oidcToken = process.env.VERCEL_OIDC_TOKEN;
+  const apiKey = process.env.AI_GATEWAY_API_KEY;
+  const credential = apiKey || oidcToken;
+  if (!credential) {
+    throw new Error("AI Gateway 인증 설정이 없습니다. Vercel 프로젝트의 AI Gateway 설정을 확인해 주세요.");
+  }
+
+  const response = await fetch("https://ai-gateway.vercel.sh/v1/responses", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${credential}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: "openai/gpt-6-astra",
+      instructions,
+      input,
+      stream: true,
+    }),
+  });
+
+  if (!response.ok) {
+    const detail = await response.text();
+    console.error("AI Gateway request failed", response.status, detail.slice(0, 1200));
+    if (response.status === 401 || response.status === 403) {
+      throw new Error("AI Gateway 인증에 실패했습니다. Vercel의 AI Gateway 연결 및 인증 설정을 확인해 주세요.");
+    }
+    if (response.status === 429) {
+      throw new Error("요청이 많아요. 잠시 후 다시 시도해 주세요.");
+    }
+    throw new Error("AI 답변을 받지 못했습니다. 잠시 후 다시 시도해 주세요.");
+  }
+
+  if (!response.body) throw new Error("AI 응답 스트림을 받을 수 없습니다.");
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let answer = "";
+
+  const processEvent = (rawEvent: string) => {
+    const data = rawEvent
+      .split("\n")
+      .filter((line) => line.startsWith("data:"))
+      .map((line) => line.slice(5).trim())
+      .join("\n");
+    if (!data || data === "[DONE]") return;
+    try {
+      const event = JSON.parse(data) as ResponsesStreamEvent;
+      if (event.type === "response.output_text.delta" && typeof event.delta === "string") {
+        answer += event.delta;
+      } else if (event.type === "response.failed" || event.type === "error") {
+        throw new Error(event.error?.message || "AI 응답 생성에 실패했습니다.");
+      }
+    } catch (error) {
+      if (error instanceof SyntaxError) return;
+      throw error;
+    }
+  };
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      buffer += decoder.decode(value, { stream: !done });
+      const events = buffer.split("\n\n");
+      buffer = events.pop() ?? "";
+      for (const event of events) processEvent(event.replace(/\r/g, ""));
+      if (done) break;
+    }
+    if (buffer.trim()) processEvent(buffer.replace(/\r/g, ""));
+  } finally {
+    reader.releaseLock();
+  }
+
+  return answer;
+}
+
 export const askTutor = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ subjectId: z.string().uuid(), message: z.string().trim().min(1).max(4000) }).parse(d))
@@ -41,22 +125,18 @@ export const askTutor = createServerFn({ method: "POST" })
       { role: "user" as const, content: data.message },
     ];
 
-    const { streamResponse, GatewayError } = await import("@lovable.dev/ai-gateway");
-    let text = "";
+    let reply: string;
     try {
-      const stream = await streamResponse({ model: "openai/gpt-6-astra", instructions: `${SYSTEM}\n\n${ctx}`, input });
-      for await (const ev of stream) {
-        if (ev.type === "response.output_text.delta") text += ev.delta;
-      }
-    } catch (e) {
-      console.error("tutor error", e);
-      if (e instanceof GatewayError && e.code === "rate_limited") throw new Error("요청이 많아요. 잠시 후 다시 시도해 주세요.");
-      throw new Error("AI 답변을 받지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      reply = await getTutorReply(`${SYSTEM}\n\n${ctx}`, input);
+    } catch (error) {
+      console.error("tutor error", error);
+      throw error instanceof Error ? error : new Error("AI 답변을 받지 못했습니다. 잠시 후 다시 시도해 주세요.");
     }
-    if (!text.trim()) text = "답변을 만들지 못했어요. 질문을 조금 다르게 적어 줄래요?";
+
+    if (!reply.trim()) reply = "답변을 만들지 못했어요. 질문을 조금 다르게 적어 줄래요?";
     const userSave = await supabase.from("chat_messages").insert({ subject_id: data.subjectId, user_id: context.userId, role: "user", content: data.message });
     if (userSave.error) throw new Error("질문을 저장하지 못했습니다.");
-    const save = await supabase.from("chat_messages").insert({ subject_id: data.subjectId, user_id: context.userId, role: "assistant", content: text });
+    const save = await supabase.from("chat_messages").insert({ subject_id: data.subjectId, user_id: context.userId, role: "assistant", content: reply });
     if (save.error) console.error("save assistant failed", save.error);
-    return { reply: text };
+    return { reply };
   });
