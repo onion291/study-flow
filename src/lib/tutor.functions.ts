@@ -52,8 +52,11 @@ async function getTutorReply(instructions: string, input: Array<{ role: "user" |
   if (!response.ok) {
     const detail = await response.text();
     console.error("AI Gateway request failed", response.status, detail.slice(0, 1200));
+    if (detail.includes("customer_verification_required")) {
+      throw new Error("Vercel AI Gateway에서 무료 사용을 시작하려면 계정의 결제수단 확인이 필요합니다. 인증 코드 오류가 아니라 Vercel 계정 확인 단계에서 요청이 차단된 상태입니다. 결제 관련 설정은 보호자와 함께 확인해 주세요.");
+    }
     if (response.status === 401 || response.status === 403) {
-      throw new Error("AI Gateway 인증에 실패했습니다. Vercel의 AI Gateway 및 OIDC 설정을 확인해 주세요.");
+      throw new Error("AI Gateway 인증이 거부되었습니다. Vercel OIDC 또는 Gateway API 키 설정을 확인해 주세요.");
     }
     if (response.status === 429) {
       throw new Error("요청이 많아요. 잠시 후 다시 시도해 주세요.");
