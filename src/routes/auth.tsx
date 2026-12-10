@@ -1,12 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    mode: search.mode === "signup" ? "signup" as const : "signin" as const,
-  }),
   head: () => ({
     meta: [
       { title: "로그인 · StudyFlow" },
@@ -19,7 +16,8 @@ export const Route = createFileRoute("/auth")({
 type Mode = "signin" | "signup";
 
 function AuthPage() {
-  const { mode } = Route.useSearch();
+  const navigate = useNavigate();
+  const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -29,12 +27,12 @@ function AuthPage() {
     let active = true;
     supabase.auth.getSession().then(({ data, error }) => {
       if (error) console.error("Session restore failed:", error.message);
-      if (active && data.session) window.location.replace("/dashboard");
+      if (active && data.session) navigate({ to: "/dashboard", replace: true });
     }).catch((error) => console.error("Session restore failed:", error));
 
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (active && session && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
-        window.location.replace("/dashboard");
+        navigate({ to: "/dashboard", replace: true });
       }
     });
 
@@ -42,7 +40,7 @@ function AuthPage() {
       active = false;
       data.subscription.unsubscribe();
     };
-  }, []);
+  }, [navigate]);
 
   function showError(error: unknown) {
     const message = error instanceof Error ? error.message.toLowerCase() : "";
@@ -86,7 +84,7 @@ function AuthPage() {
 
         if (data.session) {
           toast.success("회원가입이 완료되었습니다.");
-          window.location.replace("/dashboard");
+          await navigate({ to: "/dashboard", replace: true });
         } else {
           setNeedsConfirmation(true);
         }
@@ -97,10 +95,7 @@ function AuthPage() {
         });
         if (error) throw error;
         if (!data.session) throw new Error("로그인 세션을 확인하지 못했습니다.");
-        const { data: verified, error: sessionError } = await supabase.auth.getSession();
-        if (sessionError) throw sessionError;
-        if (!verified.session?.user) throw new Error("로그인 세션이 저장되지 않았습니다. 다시 시도해 주세요.");
-        window.location.replace("/dashboard");
+        await navigate({ to: "/dashboard", replace: true });
       }
     } catch (error) {
       showError(error);
@@ -115,13 +110,11 @@ function AuthPage() {
     try {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: {
-          redirectTo: new URL("/auth", window.location.origin).toString(),
-        },
+        options: { redirectTo: new URL("/auth", window.location.origin).toString() },
       });
       if (error) throw error;
       if (!data.url) throw new Error("Google 인증 주소를 받지 못했습니다.");
-      window.location.href = data.url;
+      window.location.assign(data.url);
     } catch (error) {
       showError(error);
       setBusy(false);
@@ -157,8 +150,8 @@ function AuthPage() {
         <p className="mt-1 text-sm text-muted-foreground">나만의 학습 계획을 시작하세요.</p>
 
         <div role="tablist" aria-label="로그인 방식" className="mt-6 grid h-12 grid-cols-2 rounded-lg bg-muted p-1">
-          <a href="/auth?mode=signin" role="tab" aria-selected={mode === "signin"} className={tabClass(mode === "signin")}>로그인</a>
-          <a href="/auth?mode=signup" role="tab" aria-selected={mode === "signup"} className={tabClass(mode === "signup")}>회원가입</a>
+          <button type="button" role="tab" aria-selected={mode === "signin"} className={tabClass(mode === "signin")} onClick={() => { setMode("signin"); setNeedsConfirmation(false); }}>로그인</button>
+          <button type="button" role="tab" aria-selected={mode === "signup"} className={tabClass(mode === "signup")} onClick={() => { setMode("signup"); setNeedsConfirmation(false); }}>회원가입</button>
         </div>
 
         {needsConfirmation ? (
@@ -169,9 +162,9 @@ function AuthPage() {
             <button type="button" disabled={busy} onClick={resendConfirmation} className="h-11 w-full rounded-md border border-input bg-card px-4 text-sm font-semibold disabled:opacity-50">
               {busy ? "전송 중..." : "인증 메일 다시 보내기"}
             </button>
-            <a href="/auth?mode=signin" className="flex h-11 w-full items-center justify-center rounded-md px-4 text-sm text-muted-foreground hover:bg-secondary">
+            <button type="button" onClick={() => { setNeedsConfirmation(false); setMode("signin"); }} className="h-11 w-full rounded-md px-4 text-sm text-muted-foreground hover:bg-secondary">
               로그인 화면으로 돌아가기
-            </a>
+            </button>
           </div>
         ) : (
           <>
