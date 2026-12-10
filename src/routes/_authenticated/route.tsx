@@ -1,5 +1,13 @@
 import { createFileRoute, redirect, Outlet, Link, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, CalendarDays, BookOpen, Settings2, LogOut, MessageCircle } from "lucide-react";
+import {
+  LayoutDashboard,
+  CalendarDays,
+  BookOpen,
+  Settings2,
+  LogOut,
+  MessageCircle,
+  NotebookPen,
+} from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -20,6 +28,7 @@ const NAV = [
   { to: "/textbooks", label: "교재", icon: BookOpen },
   { to: "/study", label: "과목별 공부", icon: MessageCircle },
   { to: "/weekly", label: "요일 설정", icon: Settings2 },
+  { to: "/diary", label: "다이어리", icon: NotebookPen },
 ] as const;
 
 function AppShell() {
@@ -38,7 +47,9 @@ function AppShell() {
     <div className="min-h-screen bg-background pb-20 md:pb-0">
       <header className="sticky top-0 z-30 border-b bg-card/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
-          <Link to="/dashboard" className="font-bold text-primary">StudyFlow</Link>
+          <Link to="/dashboard" className="font-bold text-primary">
+            StudyFlow
+          </Link>
           <nav className="hidden gap-1 md:flex">
             {NAV.map((n) => (
               <Link
@@ -63,7 +74,7 @@ function AppShell() {
       <main className="mx-auto max-w-6xl px-4 py-6">
         <Outlet />
       </main>
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t bg-card md:hidden">
         {NAV.map((n) => (
           <Link
             key={n.to}
