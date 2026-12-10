@@ -7,9 +7,14 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/auth" });
-    return { user: data.user };
+    // Restore the persisted browser session without an extra /user network request.
+    // A transient API failure must not send a validly signed-in user back to /auth.
+    const { data, error } = await supabase.auth.getSession();
+    const session = data.session;
+    if (error || !session?.user) {
+      throw redirect({ to: "/auth", replace: true });
+    }
+    return { user: session.user };
   },
   component: AppShell,
 });
