@@ -24,7 +24,7 @@ type ResponsesStreamEvent = {
 };
 
 async function getTutorReply(instructions: string, input: Array<{ role: "user" | "assistant"; content: string }>) {
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = process.env.OPENAI_API_KEY || process.env.OPENAIAPIKEY;
 
   if (!apiKey) {
     throw new Error("OpenAI API 키가 아직 설정되지 않았습니다. 보호자와 API 계정 및 결제 설정을 확인한 뒤 Vercel 서버 환경변수 OPENAI_API_KEY에 등록해 주세요.");
