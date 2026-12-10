@@ -40,7 +40,7 @@ async function getTutorReply(instructions: string, input: Array<{ role: "user" |
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: process.env.CLOUDFLARE_AI_MODEL || "@cf/meta/llama-3.1-8b-instruct",
+        model: process.env.CLOUDFLARE_AI_MODEL || "@cf/google/gemma-4-26b-a4b-it",
         messages: [
           { role: "system", content: instructions },
           ...input,
