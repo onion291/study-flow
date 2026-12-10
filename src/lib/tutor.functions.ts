@@ -24,83 +24,54 @@ type ResponsesStreamEvent = {
 };
 
 async function getTutorReply(instructions: string, input: Array<{ role: "user" | "assistant"; content: string }>) {
-  const apiKey = process.env.OPENAI_API_KEY || process.env.OPENAIAPIKEY;
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN;
 
-  if (!apiKey) {
-    throw new Error("OpenAI API 키가 아직 설정되지 않았습니다. 보호자와 API 계정 및 결제 설정을 확인한 뒤 Vercel 서버 환경변수 OPENAI_API_KEY에 등록해 주세요.");
+  if (!accountId || !apiToken) {
+    throw new Error("Cloudflare Workers AI 설정이 아직 완료되지 않았습니다. CLOUDFLARE_ACCOUNT_ID와 CLOUDFLARE_API_TOKEN을 서버 환경변수에 등록해 주세요.");
   }
 
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
+  const response = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/v1/chat/completions`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: process.env.CLOUDFLARE_AI_MODEL || "@cf/meta/llama-3.1-8b-instruct",
+        messages: [
+          { role: "system", content: instructions },
+          ...input,
+        ],
+        stream: false,
+        max_tokens: 1200,
+      }),
     },
-    body: JSON.stringify({
-      model: process.env.OPENAI_MODEL || "gpt-6-luna",
-      instructions,
-      input,
-      stream: true,
-      store: false,
-      max_output_tokens: 1200,
-    }),
-  });
+  );
 
   if (!response.ok) {
     const detail = await response.text();
-    console.error("OpenAI API request failed", response.status, detail.slice(0, 1200));
-    if (response.status === 401) {
-      throw new Error("OpenAI API 키 인증에 실패했습니다. 서버 환경변수 OPENAI_API_KEY가 올바른지 확인해 주세요.");
-    }
-    if (response.status === 403) {
-      throw new Error("OpenAI API 사용 권한이 거부되었습니다. API 계정의 권한과 보호자 동의 및 계정 설정을 확인해 주세요.");
+    console.error("Cloudflare Workers AI request failed", response.status, detail.slice(0, 1200));
+    if (response.status === 401 || response.status === 403) {
+      throw new Error("Cloudflare AI 인증에 실패했습니다. API 토큰과 Workers AI 권한을 확인해 주세요.");
     }
     if (response.status === 429) {
-      throw new Error("OpenAI API 사용 한도 또는 요청 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.");
+      throw new Error("Cloudflare Workers AI의 무료 일일 사용량 또는 요청 한도에 도달했습니다. 한도가 초기화된 뒤 다시 시도해 주세요.");
     }
-    throw new Error("OpenAI에서 답변을 받지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    throw new Error("Cloudflare Workers AI에서 답변을 받지 못했습니다. 잠시 후 다시 시도해 주세요.");
   }
 
-  if (!response.body) throw new Error("OpenAI 응답 스트림을 받을 수 없습니다.");
-
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  let answer = "";
-
-  const processEvent = (rawEvent: string) => {
-    const data = rawEvent
-      .split("\n")
-      .filter((line) => line.startsWith("data:"))
-      .map((line) => line.slice(5).trim())
-      .join("\n");
-    if (!data || data === "[DONE]") return;
-
-    const event = JSON.parse(data) as ResponsesStreamEvent;
-    if (event.type === "response.output_text.delta" && typeof event.delta === "string") {
-      answer += event.delta;
-    } else if (event.type === "response.failed" || event.type === "error") {
-      throw new Error(event.error?.message || event.response?.error?.message || "AI 응답 생성에 실패했습니다.");
-    }
+  const result = await response.json() as {
+    choices?: Array<{ message?: { content?: string | Array<{ type?: string; text?: string }> } }>;
+    success?: boolean;
+    errors?: Array<{ message?: string }>;
   };
-
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      buffer = (buffer + decoder.decode(value, { stream: !done })).replace(/\r\n/g, "\n");
-      const events = buffer.split("\n\n");
-      buffer = events.pop() ?? "";
-      for (const event of events) {
-        if (event.trim()) processEvent(event);
-      }
-      if (done) break;
-    }
-    if (buffer.trim()) processEvent(buffer);
-  } finally {
-    reader.releaseLock();
-  }
-
-  return answer;
+  const content = result.choices?.[0]?.message?.content;
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) return content.map((part) => part.text ?? "").join("");
+  throw new Error(result.errors?.[0]?.message || "AI 답변을 생성하지 못했습니다.");
 }
 
 export const askTutor = createServerFn({ method: "POST" })
