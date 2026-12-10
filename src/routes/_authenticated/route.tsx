@@ -1,5 +1,5 @@
 import { createFileRoute, redirect, Outlet, Link, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, CalendarDays, BookOpen, Settings2, LogOut } from "lucide-react";
+import { LayoutDashboard, CalendarDays, BookOpen, Settings2, LogOut, MessageCircle } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_authenticated")({
 const NAV = [
   { to: "/dashboard", label: "대시보드", icon: LayoutDashboard },
   { to: "/calendar", label: "달력", icon: CalendarDays },
-  { to: "/textbooks", label: "교재", icon: BookOpen },
+  { to: "/textbooks", label: "교재", icon: BookOpen },\n  { to: "/study", label: "과목별 공부", icon: MessageCircle },
   { to: "/weekly", label: "요일 설정", icon: Settings2 },
 ] as const;
 
@@ -62,7 +62,7 @@ function AppShell() {
       <main className="mx-auto max-w-6xl px-4 py-6">
         <Outlet />
       </main>
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t bg-card md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card md:hidden">
         {NAV.map((n) => (
           <Link
             key={n.to}
