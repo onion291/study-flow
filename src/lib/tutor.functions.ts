@@ -70,10 +70,10 @@ async function getTutorReply(instructions: string, input: Array<{ role: "user" |
 
   const processEvent = (rawEvent: string) => {
     const data = rawEvent
-      .split("\\n")
+      .split("\n")
       .filter((line) => line.startsWith("data:"))
       .map((line) => line.slice(5).trim())
-      .join("\\n");
+      .join("\n");
     if (!data || data === "[DONE]") return;
 
     const event = JSON.parse(data) as ResponsesStreamEvent;
@@ -87,8 +87,8 @@ async function getTutorReply(instructions: string, input: Array<{ role: "user" |
   try {
     while (true) {
       const { done, value } = await reader.read();
-      buffer = (buffer + decoder.decode(value, { stream: !done })).replace(/\\r\\n/g, "\\n");
-      const events = buffer.split("\\n\\n");
+      buffer = (buffer + decoder.decode(value, { stream: !done })).replace(/\r\n/g, "\n");
+      const events = buffer.split("\n\n");
       buffer = events.pop() ?? "";
       for (const event of events) {
         if (event.trim()) processEvent(event);
