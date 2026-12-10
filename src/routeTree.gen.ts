@@ -126,6 +126,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/calendar'
     | '/dashboard'
+    | '/study'
     | '/weekly'
     | '/textbooks/$id'
     | '/textbooks/new'
