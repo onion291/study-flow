@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { NumberInput } from "@/components/NumberInput";
+import { parseWhole } from "@/lib/numbers";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,9 +50,12 @@ export function validateTextbook(v: TextbookValues): string | null {
   if (!Number.isInteger(v.start_unit) || !Number.isInteger(v.end_unit) || v.end_unit < v.start_unit)
     return "분량 범위를 확인해 주세요. 마지막 값이 시작 값보다 커야 합니다.";
   const total = v.end_unit - v.start_unit + 1;
+  if (!Number.isInteger(v.initial_completed)) return "이미 완료한 분량을 숫자로 입력해 주세요.";
   if (v.initial_completed < 0 || v.initial_completed > total) return `완료한 분량은 0~${total} 사이여야 합니다.`;
   if (!v.start_date || !v.end_date) return "시작일과 목표 완료일을 입력해 주세요.";
   if (v.end_date < v.start_date) return "목표 완료일은 시작일 이후여야 합니다.";
+  if (v.unit_type === "day" && !Number.isInteger(v.units_per_day)) return "하루에 공부할 DAY 수를 입력해 주세요.";
+  if (v.unit_type !== "day" && v.max_per_day !== null && !(Number.isInteger(v.max_per_day) && v.max_per_day >= 1)) return "하루 최대 분량은 1 이상의 정수로 입력해 주세요.";
   if (v.unit_type === "day" && v.units_per_day < 1) return "하루 DAY 수는 1 이상이어야 합니다.";
   return null;
 }
@@ -70,7 +75,6 @@ export function TextbookForm({
   const [v, setV] = useState<TextbookValues>(initial);
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof TextbookValues>(k: K, val: TextbookValues[K]) => setV((p) => ({ ...p, [k]: val }));
-  const num = (s: string) => (s === "" ? 0 : Math.floor(Number(s)));
   const total = Math.max(0, v.end_unit - v.start_unit + 1);
 
   return (
@@ -131,22 +135,22 @@ export function TextbookForm({
           <>
             <div className="space-y-1.5">
               <Label>시작 페이지</Label>
-              <Input type="number" min={0} value={v.start_unit} onChange={(e) => set("start_unit", num(e.target.value))} />
+              <IntField value={v.start_unit} onNumber={(n) => set("start_unit", n)} />
             </div>
             <div className="space-y-1.5">
               <Label>마지막 페이지</Label>
-              <Input type="number" min={1} value={v.end_unit} onChange={(e) => set("end_unit", num(e.target.value))} />
+              <IntField value={v.end_unit} onNumber={(n) => set("end_unit", n)} />
             </div>
           </>
         ) : (
           <div className="space-y-1.5">
             <Label>{v.unit_type === "day" ? "전체 DAY 수" : "전체 문제 수"}</Label>
-            <Input type="number" min={1} value={v.end_unit} onChange={(e) => set("end_unit", num(e.target.value))} />
+            <IntField value={v.end_unit} onNumber={(n) => set("end_unit", n)} />
           </div>
         )}
         <div className="space-y-1.5">
           <Label>이미 완료한 분량</Label>
-          <Input type="number" min={0} value={v.initial_completed} onChange={(e) => set("initial_completed", num(e.target.value))} />
+          <IntField value={v.initial_completed} onNumber={(n) => set("initial_completed", n)} />
           <p className="text-xs text-muted-foreground">전체 {total} 중 앞에서부터</p>
         </div>
       </div>
@@ -163,18 +167,12 @@ export function TextbookForm({
         {v.unit_type === "day" ? (
           <div className="space-y-1.5">
             <Label>하루에 공부할 DAY 수</Label>
-            <Input type="number" min={1} value={v.units_per_day} onChange={(e) => set("units_per_day", Math.max(1, num(e.target.value)))} />
+            <IntField value={v.units_per_day} onNumber={(n) => set("units_per_day", n)} />
           </div>
         ) : (
           <div className="space-y-1.5">
             <Label>하루 최대 분량 (선택)</Label>
-            <Input
-              type="number"
-              min={1}
-              value={v.max_per_day ?? ""}
-              placeholder="제한 없음"
-              onChange={(e) => set("max_per_day", e.target.value === "" ? null : Math.max(1, num(e.target.value)))}
-            />
+            <IntField value={v.max_per_day} optional placeholder="제한 없음" onNumber={(n) => set("max_per_day", Number.isNaN(n) ? null : n)} />
           </div>
         )}
       </div>
@@ -208,5 +206,31 @@ export function TextbookForm({
       {error && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
       <Button type="submit" disabled={busy} className="w-full sm:w-auto">{submitLabel}</Button>
     </form>
+  );
+}
+
+/** Whole-number field that keeps the typed text (no resets); reports NaN when empty, null when optional+empty. */
+function IntField({ value, onNumber, optional, placeholder }: { value: number | null; onNumber: (n: number) => void; optional?: boolean; placeholder?: string }) {
+  const [text, setText] = useState(value === null || Number.isNaN(value) ? "" : String(value));
+  useEffect(() => {
+    const parsed = parseWhole(text);
+    if (value !== null && !Number.isNaN(value) && parsed !== value) setText(String(value));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  const invalid = text === "" && !optional;
+  return (
+    <>
+      <NumberInput
+        value={text}
+        placeholder={placeholder}
+        aria-invalid={invalid}
+        onValueChange={(t) => {
+          setText(t);
+          const n = parseWhole(t);
+          onNumber(n ?? NaN);
+        }}
+      />
+      {invalid && <p className="text-xs text-destructive">숫자를 입력해 주세요.</p>}
+    </>
   );
 }

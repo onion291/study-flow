@@ -1,3 +1,5 @@
+import { NumberInput } from "@/components/NumberInput";
+import { parseWhole } from "@/lib/numbers";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -144,8 +146,8 @@ function EditItemDialog({ item, onClose }: { item: PlanItem; onClose: () => void
   const { data: excludedDates = [], isPending: exclusionsLoading, isError: exclusionsError } = useExcludedDates();
 
   async function save() {
-    const s = Number(start), e = Number(end);
-    if (!date || !Number.isInteger(s) || !Number.isInteger(e) || e < s) { toast.error("날짜와 범위를 확인해 주세요."); return; }
+    const s = parseWhole(start), e = parseWhole(end);
+    if (!date || s === null || e === null || e < s) { toast.error("날짜와 범위를 확인해 주세요."); return; }
     if (date !== item.date && excludedDates.includes(date)) { toast.error("계획에서 제외한 날짜입니다. 날짜 제외를 먼저 해제해 주세요."); return; }
     const completed = Math.min(item.completed_amount, e - s + 1);
     const { error } = await supabase.from("plan_items").update({ date, unit_start: s, unit_end: e, completed_amount: completed }).eq("id", item.id);
@@ -169,8 +171,8 @@ function EditItemDialog({ item, onClose }: { item: PlanItem; onClose: () => void
         <div className="space-y-4">
           <div className="space-y-1.5"><Label>날짜</Label><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5"><Label>시작</Label><Input type="number" value={start} onChange={(e) => setStart(e.target.value)} /></div>
-            <div className="space-y-1.5"><Label>끝</Label><Input type="number" value={end} onChange={(e) => setEnd(e.target.value)} /></div>
+            <div className="space-y-1.5"><Label>시작</Label><NumberInput value={start} onValueChange={setStart} /></div>
+            <div className="space-y-1.5"><Label>끝</Label><NumberInput value={end} onValueChange={setEnd} /></div>
           </div>
           <p className="text-xs text-muted-foreground">범위를 줄였다면 교재 화면의 '남은 분량 재분배'로 빠진 분량을 다시 배분하세요.</p>
           <div className="flex justify-between">

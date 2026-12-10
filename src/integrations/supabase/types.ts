@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      chat_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          role: string
+          subject_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          role: string
+          subject_id?: string | null
+          user_id?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          role?: string
+          subject_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       excluded_study_dates: {
         Row: {
           date: string
@@ -75,21 +111,36 @@ export type Database = {
       subjects: {
         Row: {
           created_at: string
+          current_score: number | null
           id: string
           name: string
+          study_content: string | null
+          study_range: string | null
+          target_score: number | null
+          textbook_name: string | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          current_score?: number | null
           id?: string
           name: string
+          study_content?: string | null
+          study_range?: string | null
+          target_score?: number | null
+          textbook_name?: string | null
           user_id?: string
         }
         Update: {
           created_at?: string
+          current_score?: number | null
           id?: string
           name?: string
+          study_content?: string | null
+          study_range?: string | null
+          target_score?: number | null
+          textbook_name?: string | null
           user_id?: string
         }
         Relationships: []

@@ -1,0 +1,2 @@
+ALTER TABLE public.textbooks ADD CONSTRAINT textbooks_units_valid CHECK (start_unit >= 0 AND end_unit >= start_unit AND initial_completed >= 0 AND units_per_day >= 1 AND (max_per_day IS NULL OR max_per_day >= 1)) NOT VALID;
+ALTER TABLE public.plan_items ADD CONSTRAINT plan_items_range_valid CHECK (unit_start >= 0 AND unit_end >= unit_start AND completed_amount >= 0) NOT VALID;

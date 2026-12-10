@@ -1,3 +1,5 @@
+import { NumberInput } from "@/components/NumberInput";
+import { parseWhole } from "@/lib/numbers";
 import { useState } from "react";
 import { Pencil } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -84,8 +86,8 @@ export function PlanItemRow({
             className="mt-3 flex gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              const v = Number(lastDone);
-              if (!Number.isFinite(v) || v < item.unit_start - 1 || v > item.unit_end) {
+              const v = parseWhole(lastDone);
+              if (v === null || v < item.unit_start - 1 || v > item.unit_end) {
                 toast.error(`${item.unit_start - 1}~${item.unit_end} 사이로 입력해 주세요.`);
                 return;
               }
@@ -93,11 +95,10 @@ export function PlanItemRow({
               setOpen(false);
             }}
           >
-            <Input
-              type="number"
+            <NumberInput
               value={lastDone}
               placeholder={String(item.unit_start - 1 + item.completed_amount)}
-              onChange={(e) => setLastDone(e.target.value)}
+              onValueChange={setLastDone}
             />
             <Button type="submit" size="sm">저장</Button>
           </form>
