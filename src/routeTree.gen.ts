@@ -13,7 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedCalendarRouteImport } from './routes/_authenticated/calendar'
-import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'\nimport { Route as AuthenticatedStudyRouteImport } from './routes/_authenticated/study'
 import { Route as AuthenticatedWeeklyRouteImport } from './routes/_authenticated/weekly'
 import { Route as AuthenticatedTextbooksIndexRouteImport } from './routes/_authenticated/textbooks.index'
 import { Route as AuthenticatedTextbooksIdRouteImport } from './routes/_authenticated/textbooks.$id'
@@ -43,7 +43,7 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedWeeklyRoute = AuthenticatedWeeklyRouteImport.update({
+const AuthenticatedStudyRoute = AuthenticatedStudyRouteImport.update({\n  id: '/study',\n  path: '/study',\n  getParentRoute: () => AuthenticatedRouteRoute,\n} as any)\nconst AuthenticatedWeeklyRoute = AuthenticatedWeeklyRouteImport.update({
   id: '/weekly',
   path: '/weekly',
   getParentRoute: () => AuthenticatedRouteRoute,
@@ -176,7 +176,7 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/weekly': {
+    '/_authenticated/study': {\n      id: '/_authenticated/study'\n      path: '/study'\n      fullPath: '/study'\n      preLoaderRoute: typeof AuthenticatedStudyRouteImport\n      parentRoute: typeof AuthenticatedRouteRoute\n    }\n    '/_authenticated/weekly': {
       id: '/_authenticated/weekly'
       path: '/weekly'
       fullPath: '/weekly'
