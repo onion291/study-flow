@@ -173,12 +173,13 @@ function AuthPage() {
             </form>
             <div className="my-4 text-center text-xs text-muted-foreground">또는</div>
             <Button
+              type="button"
               variant="outline"
               className="w-full"
               onClick={google}
               disabled={busy}
             >
-              Google로 계속하기
+              {busy ? "연결 중..." : "Google로 계속하기"}
             </Button>
           </>
         )}
