@@ -6,7 +6,7 @@ import { PlanItemRow } from "@/components/PlanItemRow";
 import { usePlanItems, useSubjects, useTextbooks } from "@/lib/data";
 import { completedUnits, totalUnits } from "@/lib/replan";
 import { daysBetween, formatDate, slotAmount, todayKST, WEEKDAY_LABELS, weekdayOf } from "@/lib/planner";
-import { overloadedDates } from "@/lib/overload";
+import { overloadedDates } from "@/lib/overload";\nimport { cheerMessages } from "@/lib/cheer";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { title: "대시보드 · StudyFlow" }, { name: "description", content: "오늘의 학습과 전체 진행률" }, { property: "og:title", content: "대시보드 · StudyFlow" }, { property: "og:description", content: "오늘의 학습과 전체 진행률" }] }),
@@ -34,7 +34,7 @@ function Dashboard() {
   const overdue = activeItems.filter((i) => i.date < today && i.completed_amount < slotAmount(i));
   const overdueBooks = [...new Set(overdue.map((i) => i.textbook_id))];
   const upcoming = [...active].filter((t) => t.end_date >= today).sort((a, b) => a.end_date.localeCompare(b.end_date)).slice(0, 4);
-  const todayOverload = overloadedDates(activeItems, (id) => byId.get(id)?.unit_type).get(today);
+  const todayOverload = overloadedDates(activeItems, (id) => byId.get(id)?.unit_type).get(today);\n  const goals = subjects.filter((s) => s.current_score !== null && s.target_score !== null);\n  const encouragement = cheerMessages({ todayTotal: todays.length, todayDone, overdue: overdue.length, overallPct: pct, goalsMet: goals.filter((s) => s.current_score! >= s.target_score!).length, goalsTotal: goals.length }, Number(today.replaceAll("-", ""))).slice(0, 2);
 
   return (
     <div className="space-y-6">
@@ -49,7 +49,7 @@ function Dashboard() {
         </div>
       </section>
 
-      {!isLoading && textbooks.length === 0 ? (
+      {encouragement.length > 0 && (\n        <section className="card-soft flex flex-wrap items-center gap-2 px-4 py-3 text-sm text-muted-foreground">\n          <span className="font-semibold text-primary">오늘의 응원</span>\n          {encouragement.map((line) => <span key={line}>{line}</span>)}\n        </section>\n      )}\n\n      {!isLoading && textbooks.length === 0 ? (
         <div className="card-soft flex flex-col items-center p-10 text-center">
           <BookOpen className="h-10 w-10 text-accent" />
           <p className="mt-3 font-medium">첫 교재를 추가해 보세요</p>
