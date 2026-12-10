@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,7 +16,6 @@ export const Route = createFileRoute("/auth")({
 type Mode = "signin" | "signup";
 
 function AuthPage() {
-  const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -27,12 +26,12 @@ function AuthPage() {
     let active = true;
     supabase.auth.getSession().then(({ data, error }) => {
       if (error) console.error("Session restore failed:", error.message);
-      if (active && data.session) navigate({ to: "/dashboard", replace: true });
+      if (active && data.session) window.location.replace("/dashboard");
     }).catch((error) => console.error("Session restore failed:", error));
 
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (active && session && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
-        navigate({ to: "/dashboard", replace: true });
+        window.location.replace("/dashboard");
       }
     });
 
@@ -40,7 +39,7 @@ function AuthPage() {
       active = false;
       data.subscription.unsubscribe();
     };
-  }, [navigate]);
+  }, []);
 
   function showError(error: unknown) {
     const message = error instanceof Error ? error.message.toLowerCase() : "";
@@ -84,7 +83,7 @@ function AuthPage() {
 
         if (data.session) {
           toast.success("회원가입이 완료되었습니다.");
-          await navigate({ to: "/dashboard", replace: true });
+          window.location.assign("/dashboard");
         } else {
           setNeedsConfirmation(true);
         }
@@ -95,7 +94,7 @@ function AuthPage() {
         });
         if (error) throw error;
         if (!data.session) throw new Error("로그인 세션을 확인하지 못했습니다.");
-        await navigate({ to: "/dashboard", replace: true });
+        window.location.assign("/dashboard");
       }
     } catch (error) {
       showError(error);
