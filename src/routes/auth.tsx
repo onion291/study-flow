@@ -4,6 +4,9 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    mode: search.mode === "signup" ? "signup" as const : "signin" as const,
+  }),
   head: () => ({
     meta: [
       { title: "로그인 · StudyFlow" },
@@ -17,7 +20,7 @@ type Mode = "signin" | "signup";
 
 function AuthPage() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<Mode>("signin");
+  const { mode } = Route.useSearch();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -150,8 +153,8 @@ function AuthPage() {
         <p className="mt-1 text-sm text-muted-foreground">나만의 학습 계획을 시작하세요.</p>
 
         <div role="tablist" aria-label="로그인 방식" className="mt-6 grid h-12 grid-cols-2 rounded-lg bg-muted p-1">
-          <button type="button" role="tab" aria-selected={mode === "signin"} className={tabClass(mode === "signin")} onClick={() => { setMode("signin"); setNeedsConfirmation(false); }}>로그인</button>
-          <button type="button" role="tab" aria-selected={mode === "signup"} className={tabClass(mode === "signup")} onClick={() => { setMode("signup"); setNeedsConfirmation(false); }}>회원가입</button>
+          <a href="/auth?mode=signin" role="tab" aria-selected={mode === "signin"} className={tabClass(mode === "signin")}>로그인</a>
+          <a href="/auth?mode=signup" role="tab" aria-selected={mode === "signup"} className={tabClass(mode === "signup")}>회원가입</a>
         </div>
 
         {needsConfirmation ? (
@@ -162,9 +165,9 @@ function AuthPage() {
             <button type="button" disabled={busy} onClick={resendConfirmation} className="h-11 w-full rounded-md border border-input bg-card px-4 text-sm font-semibold disabled:opacity-50">
               {busy ? "전송 중..." : "인증 메일 다시 보내기"}
             </button>
-            <button type="button" onClick={() => { setNeedsConfirmation(false); setMode("signin"); }} className="h-11 w-full rounded-md px-4 text-sm text-muted-foreground hover:bg-secondary">
+            <a href="/auth?mode=signin" className="flex h-11 w-full items-center justify-center rounded-md px-4 text-sm text-muted-foreground hover:bg-secondary">
               로그인 화면으로 돌아가기
-            </button>
+            </a>
           </div>
         ) : (
           <>
