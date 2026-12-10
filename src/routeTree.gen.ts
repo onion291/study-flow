@@ -13,7 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedCalendarRouteImport } from './routes/_authenticated/calendar'
-import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'\nimport { Route as AuthenticatedStudyRouteImport } from './routes/_authenticated/study'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedStudyRouteImport } from './routes/_authenticated/study'
 import { Route as AuthenticatedWeeklyRouteImport } from './routes/_authenticated/weekly'
 import { Route as AuthenticatedTextbooksIndexRouteImport } from './routes/_authenticated/textbooks.index'
 import { Route as AuthenticatedTextbooksIdRouteImport } from './routes/_authenticated/textbooks.$id'
@@ -43,7 +44,12 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedStudyRoute = AuthenticatedStudyRouteImport.update({\n  id: '/study',\n  path: '/study',\n  getParentRoute: () => AuthenticatedRouteRoute,\n} as any)\nconst AuthenticatedWeeklyRoute = AuthenticatedWeeklyRouteImport.update({
+const AuthenticatedStudyRoute = AuthenticatedStudyRouteImport.update({
+  id: '/study',
+  path: '/study',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedWeeklyRoute = AuthenticatedWeeklyRouteImport.update({
   id: '/weekly',
   path: '/weekly',
   getParentRoute: () => AuthenticatedRouteRoute,
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/calendar': typeof AuthenticatedCalendarRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/study': typeof AuthenticatedStudyRoute
   '/weekly': typeof AuthenticatedWeeklyRoute
   '/textbooks/$id': typeof AuthenticatedTextbooksIdRoute
   '/textbooks/new': typeof AuthenticatedTextbooksNewRoute
@@ -94,6 +101,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_authenticated/calendar': typeof AuthenticatedCalendarRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/study': typeof AuthenticatedStudyRoute
   '/_authenticated/weekly': typeof AuthenticatedWeeklyRoute
   '/_authenticated/textbooks/$id': typeof AuthenticatedTextbooksIdRoute
   '/_authenticated/textbooks/new': typeof AuthenticatedTextbooksNewRoute
@@ -106,6 +114,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/calendar'
     | '/dashboard'
+    | '/study'
     | '/weekly'
     | '/textbooks/$id'
     | '/textbooks/new'
@@ -127,6 +136,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authenticated/calendar'
     | '/_authenticated/dashboard'
+    | '/_authenticated/study'
     | '/_authenticated/weekly'
     | '/_authenticated/textbooks/$id'
     | '/_authenticated/textbooks/new'
@@ -176,7 +186,14 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/study': {\n      id: '/_authenticated/study'\n      path: '/study'\n      fullPath: '/study'\n      preLoaderRoute: typeof AuthenticatedStudyRouteImport\n      parentRoute: typeof AuthenticatedRouteRoute\n    }\n    '/_authenticated/weekly': {
+    '/_authenticated/study': {
+      id: '/_authenticated/study'
+      path: '/study'
+      fullPath: '/study'
+      preLoaderRoute: typeof AuthenticatedStudyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/weekly': {
       id: '/_authenticated/weekly'
       path: '/weekly'
       fullPath: '/weekly'
@@ -210,6 +227,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedCalendarRoute: typeof AuthenticatedCalendarRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedStudyRoute: typeof AuthenticatedStudyRoute
   AuthenticatedWeeklyRoute: typeof AuthenticatedWeeklyRoute
   AuthenticatedTextbooksIdRoute: typeof AuthenticatedTextbooksIdRoute
   AuthenticatedTextbooksNewRoute: typeof AuthenticatedTextbooksNewRoute
@@ -219,6 +237,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCalendarRoute: AuthenticatedCalendarRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedStudyRoute: AuthenticatedStudyRoute,
   AuthenticatedWeeklyRoute: AuthenticatedWeeklyRoute,
   AuthenticatedTextbooksIdRoute: AuthenticatedTextbooksIdRoute,
   AuthenticatedTextbooksNewRoute: AuthenticatedTextbooksNewRoute,
