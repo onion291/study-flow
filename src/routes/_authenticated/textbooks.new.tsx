@@ -10,6 +10,7 @@ import { PlanPreview } from "@/components/PlanPreview";
 import { persistPlan, usePlanItems, useTextbooks, useWeekdays, useExcludedDates } from "@/lib/data";
 import { computeReplan, suggestEndDate, type TextbookLike } from "@/lib/replan";
 import { overloadedDates } from "@/lib/overload";
+import { parseScore } from "@/lib/numbers";
 
 export const Route = createFileRoute("/_authenticated/textbooks/new")({
   head: () => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { title: "교재 추가 · StudyFlow" }, { name: "description", content: "새 교재를 등록하고 학습 계획을 자동으로 만듭니다." }, { property: "og:title", content: "교재 추가 · StudyFlow" }, { property: "og:description", content: "새 교재 등록과 자동 계획 생성" }] }),
@@ -41,9 +42,15 @@ function NewTextbook() {
     if (!values || !plan?.result.ok) return;
     setSaving(true);
     try {
+      const { current_score, target_score, ...textbookValues } = values;
+      const { error: scoreUpdateError } = await supabase.from("subjects").update({
+        current_score: parseScore(current_score),
+        target_score: parseScore(target_score),
+      }).eq("id", values.subject_id);
+      if (scoreUpdateError) throw scoreUpdateError;
       const { data, error } = await supabase
         .from("textbooks")
-        .insert({ ...values, memo: values.memo || null })
+        .insert({ ...textbookValues, memo: values.memo || null })
         .select("id")
         .single();
       if (error) throw error;

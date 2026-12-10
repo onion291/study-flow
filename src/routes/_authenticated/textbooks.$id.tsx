@@ -17,6 +17,7 @@ import { TextbookForm, type TextbookValues } from "@/components/TextbookForm";
 import { usePlanItems, useSubjects, useTextbooks } from "@/lib/data";
 import { completedUnits, totalUnits } from "@/lib/replan";
 import { daysBetween, formatDate, todayKST, UNIT_LABEL, slotAmount } from "@/lib/planner";
+import { parseScore } from "@/lib/numbers";
 
 export const Route = createFileRoute("/_authenticated/textbooks/$id")({
   head: () => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { title: "교재 상세 · StudyFlow" }, { name: "description", content: "교재별 학습 일정과 진행률" }, { property: "og:title", content: "교재 상세 · StudyFlow" }, { property: "og:description", content: "교재별 학습 일정과 진행률" }] }),
@@ -59,7 +60,13 @@ function TextbookDetail() {
   }
 
   async function saveEdit(v: TextbookValues) {
-    const { error } = await supabase.from("textbooks").update({ ...v, memo: v.memo || null }).eq("id", t!.id);
+    const { current_score, target_score, ...textbookValues } = v;
+    const { error: scoreError } = await supabase.from("subjects").update({
+      current_score: parseScore(current_score),
+      target_score: parseScore(target_score),
+    }).eq("id", v.subject_id);
+    if (scoreError) { toast.error("성적을 저장하지 못했습니다."); return; }
+    const { error } = await supabase.from("textbooks").update({ ...textbookValues, memo: v.memo || null }).eq("id", t!.id);
     if (error) { toast.error("저장하지 못했습니다."); return; }
     await qc.invalidateQueries();
     setEditOpen(false);
@@ -129,6 +136,8 @@ function TextbookDetail() {
               name: t.name, subject_id: t.subject_id ?? "", unit_type: t.unit_type, start_unit: t.start_unit, end_unit: t.end_unit,
               initial_completed: t.initial_completed, start_date: t.start_date, end_date: t.end_date, units_per_day: t.units_per_day,
               max_per_day: t.max_per_day, day_ranges: t.day_ranges ?? {}, memo: t.memo ?? "",
+              current_score: subjects.find((s) => s.id === t.subject_id)?.current_score == null ? "" : String(subjects.find((s) => s.id === t.subject_id)?.current_score),
+              target_score: subjects.find((s) => s.id === t.subject_id)?.target_score == null ? "" : String(subjects.find((s) => s.id === t.subject_id)?.target_score),
             }}
           />
         </DialogContent>
