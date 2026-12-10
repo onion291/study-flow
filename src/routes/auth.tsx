@@ -30,13 +30,17 @@ function AuthPage() {
   const [sent, setSent] = useState(false);
 
   useEffect(() => {
+    let active = true;
     supabase.auth.getUser().then(({ data }) => {
-      if (data.user) navigate({ to: "/dashboard", replace: true });
+      if (active && data.user) navigate({ to: "/dashboard", replace: true });
     });
-    const { data } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (session) navigate({ to: "/dashboard", replace: true });
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active && session) navigate({ to: "/dashboard", replace: true });
     });
-    return () => data.subscription.unsubscribe();
+    return () => {
+      active = false;
+      data.subscription.unsubscribe();
+    };
   }, [navigate]);
 
   async function submit(e: React.FormEvent) {
@@ -44,24 +48,43 @@ function AuthPage() {
     setBusy(true);
     try {
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
-          email,
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
           password,
-          options: { emailRedirectTo: window.location.origin + "/dashboard" },
+          // 인증 링크도 로그인 화면으로 돌아오게 해 세션 확인 후 대시보드로 이동시킨다.
+          options: { emailRedirectTo: window.location.origin + "/auth" },
         });
         if (error) throw error;
-        setSent(true);
+
+        // 이메일 인증이 꺼진 프로젝트에서는 가입과 동시에 세션이 만들어진다.
+        if (data.session) {
+          toast.success("회원가입이 완료되었습니다.");
+          navigate({ to: "/dashboard", replace: true });
+        } else {
+          setSent(true);
+        }
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
         if (error) throw error;
+        // SIGNED_IN 이벤트에서 대시보드로 이동한다.
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "";
+      const msg = err instanceof Error ? err.message.toLowerCase() : "";
       toast.error(
-        msg.includes("Invalid login") ? "이메일 또는 비밀번호가 올바르지 않습니다." :
-        msg.includes("not confirmed") ? "이메일 인증을 먼저 완료해 주세요." :
-        msg.includes("already registered") ? "이미 가입된 이메일입니다." :
-        msg.includes("Password") ? "비밀번호는 6자 이상이어야 합니다." : "요청을 처리하지 못했습니다. 다시 시도해 주세요.",
+        msg.includes("invalid login") || msg.includes("invalid credentials")
+          ? "이메일 또는 비밀번호가 올바르지 않습니다."
+          : msg.includes("not confirmed") || msg.includes("email_not_confirmed")
+            ? "이메일 인증을 먼저 완료해 주세요."
+            : msg.includes("already registered") || msg.includes("already been registered")
+              ? "이미 가입된 이메일입니다. 로그인해 주세요."
+              : msg.includes("password") && (msg.includes("6") || msg.includes("short"))
+                ? "비밀번호는 6자 이상이어야 합니다."
+                : msg.includes("rate limit") || msg.includes("too many requests")
+                  ? "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."
+                  : "요청을 처리하지 못했습니다. 입력 내용을 확인하고 다시 시도해 주세요.",
       );
     } finally {
       setBusy(false);
@@ -69,12 +92,17 @@ function AuthPage() {
   }
 
   async function google() {
-    // 직접 등록한 Google OAuth 키(BYOC)로 연결: Supabase Auth를 통해 바로 호출
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin + "/auth" },
-    });
-    if (error) toast.error("Google 로그인에 실패했습니다.");
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin + "/auth" },
+      });
+      if (error) throw error;
+    } catch {
+      toast.error("Google 로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+      setBusy(false);
+    }
   }
 
   return (
@@ -83,12 +111,33 @@ function AuthPage() {
         <Link to="/" className="text-lg font-bold text-primary">StudyFlow</Link>
         <p className="mt-1 text-sm text-muted-foreground">나만의 학습 계획을 시작하세요</p>
         {sent ? (
-          <div className="mt-6 rounded-xl bg-secondary p-4 text-sm text-secondary-foreground">
-            <b>{email}</b>로 인증 메일을 보냈어요. 메일의 링크를 누르면 로그인됩니다.
+          <div className="mt-6 space-y-4">
+            <div className="rounded-xl bg-secondary p-4 text-sm text-secondary-foreground">
+              <b>{email}</b>로 인증 메일을 보냈어요. 메일의 인증 링크를 누른 뒤 StudyFlow로 돌아오면 로그인됩니다.
+            </div>
+            <p className="text-xs text-muted-foreground">
+              메일이 보이지 않는다면 스팸함도 확인해 주세요.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={() => {
+                setSent(false);
+                setMode("signin");
+                setPassword("");
+              }}
+            >
+              로그인 화면으로 돌아가기
+            </Button>
           </div>
         ) : (
           <>
-            <Tabs value={mode} onValueChange={(v) => setMode(v as "signin" | "signup")} className="mt-6">
+            <Tabs
+              value={mode}
+              onValueChange={(value) => setMode(value as "signin" | "signup")}
+              className="mt-6"
+            >
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="signin">로그인</TabsTrigger>
                 <TabsTrigger value="signup">회원가입</TabsTrigger>
@@ -97,18 +146,40 @@ function AuthPage() {
             <form onSubmit={submit} className="mt-5 space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="email">이메일</Label>
-                <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="pw">비밀번호</Label>
-                <Input id="pw" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+                <Input
+                  id="pw"
+                  type="password"
+                  autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
               </div>
               <Button type="submit" className="w-full" disabled={busy}>
-                {mode === "signin" ? "로그인" : "회원가입"}
+                {busy ? "처리 중..." : mode === "signin" ? "로그인" : "회원가입"}
               </Button>
             </form>
             <div className="my-4 text-center text-xs text-muted-foreground">또는</div>
-            <Button variant="outline" className="w-full" onClick={google}>Google로 계속하기</Button>
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={google}
+              disabled={busy}
+            >
+              Google로 계속하기
+            </Button>
           </>
         )}
       </div>
