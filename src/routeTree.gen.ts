@@ -89,6 +89,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/calendar': typeof AuthenticatedCalendarRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/study': typeof AuthenticatedStudyRoute
   '/weekly': typeof AuthenticatedWeeklyRoute
   '/textbooks/$id': typeof AuthenticatedTextbooksIdRoute
   '/textbooks/new': typeof AuthenticatedTextbooksNewRoute
