@@ -9,8 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { useSubjects } from "@/lib/data";
-import { defaultStudyPeriod, type UnitType } from "@/lib/planner";
+import { useSubjects, useWeekdays, useExcludedDates } from "@/lib/data";
+import { defaultStudyPeriod, studyDates, type UnitType } from "@/lib/planner";
 
 export interface TextbookValues {
   name: string;
@@ -72,10 +72,25 @@ export function TextbookForm({
   busy?: boolean;
 }) {
   const { data: subjects = [] } = useSubjects();
+  const { data: weekdays = [] } = useWeekdays();
+  const { data: excludedDates = [] } = useExcludedDates();
   const [v, setV] = useState<TextbookValues>(initial);
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof TextbookValues>(k: K, val: TextbookValues[K]) => setV((p) => ({ ...p, [k]: val }));
   const total = Math.max(0, v.end_unit - v.start_unit + 1);
+  const remaining = Math.max(0, total - v.initial_completed);
+  const availableDates = studyDates(v.start_date, v.end_date, v.subject_id, weekdays, excludedDates);
+  const recommendedPerDay = availableDates.length ? Math.max(1, Math.ceil(remaining / availableDates.length)) : 1;
+  const selectedSubject = subjects.find((s) => s.id === v.subject_id);
+  const scoreGap = selectedSubject?.current_score != null && selectedSubject?.target_score != null
+    ? selectedSubject.target_score - selectedSubject.current_score
+    : null;
+
+  useEffect(() => {
+    if (v.unit_type === "day" && v.units_per_day !== recommendedPerDay) {
+      setV((p) => ({ ...p, units_per_day: recommendedPerDay }));
+    }
+  }, [v.unit_type, v.units_per_day, recommendedPerDay]);
 
   return (
     <form
@@ -166,8 +181,9 @@ export function TextbookForm({
         </div>
         {v.unit_type === "day" ? (
           <div className="space-y-1.5">
-            <Label>하루에 공부할 DAY 수</Label>
-            <IntField value={v.units_per_day} onNumber={(n) => set("units_per_day", n)} />
+            <Label>하루 자동 배정 DAY 수</Label>
+            <Input value={availableDates.length ? `${recommendedPerDay} DAY` : "학습 요일 설정 필요"} readOnly />
+            <p className="text-xs text-muted-foreground">학습 가능일 {availableDates.length}일 · 남은 {remaining} DAY를 마감일까지 자동 배분합니다.</p>
           </div>
         ) : (
           <div className="space-y-1.5">
@@ -176,6 +192,23 @@ export function TextbookForm({
           </div>
         )}
       </div>
+
+      {selectedSubject && (
+        <section className="rounded-xl border bg-secondary/40 p-4 space-y-2">
+          <p className="font-medium text-sm">{selectedSubject.name} 학습 추천</p>
+          {scoreGap === null ? (
+            <p className="text-sm text-muted-foreground">현재 성적과 목표 성적을 입력하면 성적 차이에 맞춘 학습 방향을 추천할 수 있어요. <Link to="/study" className="text-accent underline">과목별 공부에서 입력하기</Link></p>
+          ) : (
+            <>
+              <p className="text-sm">현재 {selectedSubject.current_score}점 → 목표 {selectedSubject.target_score}점 ({scoreGap > 0 ? `목표까지 ${scoreGap}점` : scoreGap === 0 ? "목표 달성" : `목표보다 ${Math.abs(scoreGap)}점 높음`})</p>
+              <p className="text-sm text-muted-foreground">
+                {scoreGap >= 20 ? "개념을 작은 단위로 나눠 복습하고, 기본 문제를 충분히 익힌 뒤 응용 문제로 넘어가는 계획을 추천해요." : scoreGap >= 10 ? "핵심 개념 복습과 기본·응용 유형 연습을 균형 있게 배분하는 것을 추천해요." : scoreGap > 0 ? "취약한 유형과 오답을 중심으로 반복 학습하고, 주기적으로 실전 문제를 풀어보는 것을 추천해요." : "현재 성적을 유지하면서 고난도 문제와 실전 연습, 오답 점검에 시간을 배분하는 것을 추천해요."}
+              </p>
+            </>
+          )}
+          {selectedSubject.study_content && <p className="text-xs text-muted-foreground">기존 학습 메모: {selectedSubject.study_content}</p>}
+        </section>
+      )}
 
       {v.unit_type === "day" && v.end_unit > 0 && v.end_unit <= 200 && (
         <Collapsible>
