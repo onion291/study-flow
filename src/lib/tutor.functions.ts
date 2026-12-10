@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -17,14 +18,21 @@ type ResponsesStreamEvent = {
   type?: string;
   delta?: string;
   error?: { message?: string };
+  response?: { error?: { message?: string } };
 };
 
 async function getTutorReply(instructions: string, input: Array<{ role: "user" | "assistant"; content: string }>) {
-  const oidcToken = process.env.VERCEL_OIDC_TOKEN;
+  // In deployed Vercel Functions the OIDC token is attached to the incoming
+  // request header, not guaranteed to exist in process.env.
+  const request = getRequest();
   const apiKey = process.env.AI_GATEWAY_API_KEY;
+  const oidcToken =
+    request?.headers.get("x-vercel-oidc-token") ||
+    process.env.VERCEL_OIDC_TOKEN;
   const credential = apiKey || oidcToken;
+
   if (!credential) {
-    throw new Error("AI Gateway 인증 설정이 없습니다. Vercel 프로젝트의 AI Gateway 설정을 확인해 주세요.");
+    throw new Error("AI Gateway 인증 토큰을 찾을 수 없습니다. Vercel 프로젝트의 OIDC 설정을 확인해 주세요.");
   }
 
   const response = await fetch("https://ai-gateway.vercel.sh/v1/responses", {
@@ -45,7 +53,7 @@ async function getTutorReply(instructions: string, input: Array<{ role: "user" |
     const detail = await response.text();
     console.error("AI Gateway request failed", response.status, detail.slice(0, 1200));
     if (response.status === 401 || response.status === 403) {
-      throw new Error("AI Gateway 인증에 실패했습니다. Vercel의 AI Gateway 연결 및 인증 설정을 확인해 주세요.");
+      throw new Error("AI Gateway 인증에 실패했습니다. Vercel의 AI Gateway 및 OIDC 설정을 확인해 주세요.");
     }
     if (response.status === 429) {
       throw new Error("요청이 많아요. 잠시 후 다시 시도해 주세요.");
@@ -67,29 +75,27 @@ async function getTutorReply(instructions: string, input: Array<{ role: "user" |
       .map((line) => line.slice(5).trim())
       .join("\n");
     if (!data || data === "[DONE]") return;
-    try {
-      const event = JSON.parse(data) as ResponsesStreamEvent;
-      if (event.type === "response.output_text.delta" && typeof event.delta === "string") {
-        answer += event.delta;
-      } else if (event.type === "response.failed" || event.type === "error") {
-        throw new Error(event.error?.message || "AI 응답 생성에 실패했습니다.");
-      }
-    } catch (error) {
-      if (error instanceof SyntaxError) return;
-      throw error;
+
+    const event = JSON.parse(data) as ResponsesStreamEvent;
+    if (event.type === "response.output_text.delta" && typeof event.delta === "string") {
+      answer += event.delta;
+    } else if (event.type === "response.failed" || event.type === "error") {
+      throw new Error(event.error?.message || event.response?.error?.message || "AI 응답 생성에 실패했습니다.");
     }
   };
 
   try {
     while (true) {
       const { done, value } = await reader.read();
-      buffer += decoder.decode(value, { stream: !done });
+      buffer = (buffer + decoder.decode(value, { stream: !done })).replace(/\r\n/g, "\n");
       const events = buffer.split("\n\n");
       buffer = events.pop() ?? "";
-      for (const event of events) processEvent(event.replace(/\r/g, ""));
+      for (const event of events) {
+        if (event.trim()) processEvent(event);
+      }
       if (done) break;
     }
-    if (buffer.trim()) processEvent(buffer.replace(/\r/g, ""));
+    if (buffer.trim()) processEvent(buffer);
   } finally {
     reader.releaseLock();
   }
