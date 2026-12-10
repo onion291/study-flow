@@ -19,6 +19,7 @@ export type Database = {
           date: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           date: string
           user_id?: string
@@ -40,6 +41,7 @@ export type Database = {
           unit_start: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_amount?: number
           created_at?: string
@@ -77,6 +79,7 @@ export type Database = {
           name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -94,7 +97,7 @@ export type Database = {
       textbooks: {
         Row: {
           created_at: string
-          day_ranges: Json
+          day_ranges: NonNullable<Json>
           end_date: string
           end_unit: number
           id: string
@@ -110,9 +113,10 @@ export type Database = {
           units_per_day: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          day_ranges?: Json
+          day_ranges?: NonNullable<Json>
           end_date: string
           end_unit: number
           id?: string
@@ -130,7 +134,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          day_ranges?: Json
+          day_ranges?: NonNullable<Json>
           end_date?: string
           end_unit?: number
           id?: string
@@ -163,6 +167,7 @@ export type Database = {
           user_id: string
           weekday: number
         }
+        ComputedFields: never
         Insert: {
           is_rest?: boolean
           subject_ids?: string[]
