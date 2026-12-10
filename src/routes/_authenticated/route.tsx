@@ -17,7 +17,8 @@ export const Route = createFileRoute("/_authenticated")({
 const NAV = [
   { to: "/dashboard", label: "대시보드", icon: LayoutDashboard },
   { to: "/calendar", label: "달력", icon: CalendarDays },
-  { to: "/textbooks", label: "교재", icon: BookOpen },\n  { to: "/study", label: "과목별 공부", icon: MessageCircle },
+  { to: "/textbooks", label: "교재", icon: BookOpen },
+  { to: "/study", label: "과목별 공부", icon: MessageCircle },
   { to: "/weekly", label: "요일 설정", icon: Settings2 },
 ] as const;
 
