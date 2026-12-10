@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NumberInput } from "@/components/NumberInput";
-import { parseWhole } from "@/lib/numbers";
+import { parseWhole, parseScore, scoreError } from "@/lib/numbers";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +25,8 @@ export interface TextbookValues {
   max_per_day: number | null;
   day_ranges: Record<string, string>;
   memo: string;
+  current_score: string;
+  target_score: string;
 }
 
 export function emptyTextbook(): TextbookValues {
@@ -41,12 +43,16 @@ export function emptyTextbook(): TextbookValues {
     max_per_day: null,
     day_ranges: {},
     memo: "",
+    current_score: "",
+    target_score: "",
   };
 }
 
 export function validateTextbook(v: TextbookValues): string | null {
   if (!v.name.trim()) return "교재 이름을 입력해 주세요.";
   if (!v.subject_id) return "과목을 선택해 주세요.";
+  if (v.current_score.trim() && scoreError(v.current_score)) return scoreError(v.current_score);
+  if (v.target_score.trim() && scoreError(v.target_score)) return scoreError(v.target_score);
   if (!Number.isInteger(v.start_unit) || !Number.isInteger(v.end_unit) || v.end_unit < v.start_unit)
     return "분량 범위를 확인해 주세요. 마지막 값이 시작 값보다 커야 합니다.";
   const total = v.end_unit - v.start_unit + 1;
@@ -82,9 +88,18 @@ export function TextbookForm({
   const availableDates = studyDates(v.start_date, v.end_date, v.subject_id, weekdays, excludedDates);
   const recommendedPerDay = availableDates.length ? Math.max(1, Math.ceil(remaining / availableDates.length)) : 1;
   const selectedSubject = subjects.find((s) => s.id === v.subject_id);
-  const scoreGap = selectedSubject?.current_score != null && selectedSubject?.target_score != null
-    ? selectedSubject.target_score - selectedSubject.current_score
-    : null;
+  const currentScore = parseScore(v.current_score);
+  const targetScore = parseScore(v.target_score);
+  const scoreGap = currentScore !== null && targetScore !== null ? targetScore - currentScore : null;
+
+  useEffect(() => {
+    if (!selectedSubject) return;
+    setV((p) => ({
+      ...p,
+      current_score: selectedSubject.current_score == null ? "" : String(selectedSubject.current_score),
+      target_score: selectedSubject.target_score == null ? "" : String(selectedSubject.target_score),
+    }));
+  }, [selectedSubject?.id]);
 
   useEffect(() => {
     if (v.unit_type === "day" && v.units_per_day !== recommendedPerDay) {
@@ -124,6 +139,17 @@ export function TextbookForm({
               </SelectContent>
             </Select>
           )}
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label>현재 성적</Label>
+          <NumberInput decimal value={v.current_score} onValueChange={(x) => set("current_score", x)} placeholder="예: 75" aria-label="현재 성적" />
+        </div>
+        <div className="space-y-1.5">
+          <Label>목표 성적</Label>
+          <NumberInput decimal value={v.target_score} onValueChange={(x) => set("target_score", x)} placeholder="예: 90" aria-label="목표 성적" />
         </div>
       </div>
 
@@ -197,10 +223,10 @@ export function TextbookForm({
         <section className="rounded-xl border bg-secondary/40 p-4 space-y-2">
           <p className="font-medium text-sm">{selectedSubject.name} 학습 추천</p>
           {scoreGap === null ? (
-            <p className="text-sm text-muted-foreground">현재 성적과 목표 성적을 입력하면 성적 차이에 맞춘 학습 방향을 추천할 수 있어요. <Link to="/study" className="text-accent underline">과목별 공부에서 입력하기</Link></p>
+            <p className="text-sm text-muted-foreground">현재 성적과 목표 성적을 입력하면 학습 방향을 추천해요.</p>
           ) : (
             <>
-              <p className="text-sm">현재 {selectedSubject.current_score}점 → 목표 {selectedSubject.target_score}점 ({scoreGap > 0 ? `목표까지 ${scoreGap}점` : scoreGap === 0 ? "목표 달성" : `목표보다 ${Math.abs(scoreGap)}점 높음`})</p>
+              <p className="text-sm">현재 {currentScore}점 → 목표 {targetScore}점 ({scoreGap > 0 ? `목표까지 ${scoreGap}점` : scoreGap === 0 ? "목표 달성" : `목표보다 ${Math.abs(scoreGap)}점 높음`})</p>
               <p className="text-sm text-muted-foreground">
                 {scoreGap >= 20 ? "개념을 작은 단위로 나눠 복습하고, 기본 문제를 충분히 익힌 뒤 응용 문제로 넘어가는 계획을 추천해요." : scoreGap >= 10 ? "핵심 개념 복습과 기본·응용 유형 연습을 균형 있게 배분하는 것을 추천해요." : scoreGap > 0 ? "취약한 유형과 오답을 중심으로 반복 학습하고, 주기적으로 실전 문제를 풀어보는 것을 추천해요." : "현재 성적을 유지하면서 고난도 문제와 실전 연습, 오답 점검에 시간을 배분하는 것을 추천해요."}
               </p>
