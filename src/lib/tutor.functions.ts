@@ -22,49 +22,44 @@ type ResponsesStreamEvent = {
 };
 
 async function getTutorReply(instructions: string, input: Array<{ role: "user" | "assistant"; content: string }>) {
-  // In deployed Vercel Functions the OIDC token is attached to the incoming
-  // request header, not guaranteed to exist in process.env.
-  const request = getRequest();
-  const apiKey = process.env.AI_GATEWAY_API_KEY;
-  const oidcToken =
-    request?.headers.get("x-vercel-oidc-token") ||
-    process.env.VERCEL_OIDC_TOKEN;
-  const credential = apiKey || oidcToken;
+  const apiKey = process.env.OPENAI_API_KEY;
 
-  if (!credential) {
-    throw new Error("AI Gateway 인증 토큰을 찾을 수 없습니다. Vercel 프로젝트의 OIDC 설정을 확인해 주세요.");
+  if (!apiKey) {
+    throw new Error("OpenAI API 키가 아직 설정되지 않았습니다. 보호자와 API 계정 및 결제 설정을 확인한 뒤 Vercel 서버 환경변수 OPENAI_API_KEY에 등록해 주세요.");
   }
 
-  const response = await fetch("https://ai-gateway.vercel.sh/v1/responses", {
+  const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${credential}`,
+      Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "openai/gpt-6-astra",
+      model: process.env.OPENAI_MODEL || "gpt-6-luna",
       instructions,
       input,
       stream: true,
+      store: false,
+      max_output_tokens: 1200,
     }),
   });
 
   if (!response.ok) {
     const detail = await response.text();
-    console.error("AI Gateway request failed", response.status, detail.slice(0, 1200));
-    if (detail.includes("customer_verification_required")) {
-      throw new Error("Vercel AI Gateway에서 무료 사용을 시작하려면 계정의 결제수단 확인이 필요합니다. 인증 코드 오류가 아니라 Vercel 계정 확인 단계에서 요청이 차단된 상태입니다. 결제 관련 설정은 보호자와 함께 확인해 주세요.");
+    console.error("OpenAI API request failed", response.status, detail.slice(0, 1200));
+    if (response.status === 401) {
+      throw new Error("OpenAI API 키 인증에 실패했습니다. 서버 환경변수 OPENAI_API_KEY가 올바른지 확인해 주세요.");
     }
-    if (response.status === 401 || response.status === 403) {
-      throw new Error("AI Gateway 인증이 거부되었습니다. Vercel OIDC 또는 Gateway API 키 설정을 확인해 주세요.");
+    if (response.status === 403) {
+      throw new Error("OpenAI API 사용 권한이 거부되었습니다. API 계정의 권한과 보호자 동의 및 계정 설정을 확인해 주세요.");
     }
     if (response.status === 429) {
-      throw new Error("요청이 많아요. 잠시 후 다시 시도해 주세요.");
+      throw new Error("OpenAI API 사용 한도 또는 요청 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.");
     }
-    throw new Error("AI 답변을 받지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    throw new Error("OpenAI에서 답변을 받지 못했습니다. 잠시 후 다시 시도해 주세요.");
   }
 
-  if (!response.body) throw new Error("AI 응답 스트림을 받을 수 없습니다.");
+  if (!response.body) throw new Error("OpenAI 응답 스트림을 받을 수 없습니다.");
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -73,10 +68,10 @@ async function getTutorReply(instructions: string, input: Array<{ role: "user" |
 
   const processEvent = (rawEvent: string) => {
     const data = rawEvent
-      .split("\n")
+      .split("\\n")
       .filter((line) => line.startsWith("data:"))
       .map((line) => line.slice(5).trim())
-      .join("\n");
+      .join("\\n");
     if (!data || data === "[DONE]") return;
 
     const event = JSON.parse(data) as ResponsesStreamEvent;
@@ -90,8 +85,8 @@ async function getTutorReply(instructions: string, input: Array<{ role: "user" |
   try {
     while (true) {
       const { done, value } = await reader.read();
-      buffer = (buffer + decoder.decode(value, { stream: !done })).replace(/\r\n/g, "\n");
-      const events = buffer.split("\n\n");
+      buffer = (buffer + decoder.decode(value, { stream: !done })).replace(/\\r\\n/g, "\\n");
+      const events = buffer.split("\\n\\n");
       buffer = events.pop() ?? "";
       for (const event of events) {
         if (event.trim()) processEvent(event);
