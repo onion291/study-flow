@@ -84,8 +84,7 @@ function StudyPage() {
     await qc.invalidateQueries({ queryKey: keys.subjects });
   }
 
-  async function sendMessage(e: FormEvent) {
-    e.preventDefault();
+  async function sendMessage() {
     const text = message.trim();
     if (!text || !subject || sending) return;
     setMessage("");
