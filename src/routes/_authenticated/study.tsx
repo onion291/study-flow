@@ -193,9 +193,9 @@ function StudyPage() {
               {sending && <div className="flex items-center gap-2 text-sm text-muted-foreground"><Bot className="h-4 w-4" />답변을 생각하고 있어요...</div>}
               <div ref={bottomRef} />
             </div>
-            <form onSubmit={sendMessage} className="border-t p-3 sm:p-4">
+            <form onSubmit={(e) => { e.preventDefault(); void sendMessage(); }} className="border-t p-3 sm:p-4">
               <div className="flex items-end gap-2">
-                <Textarea value={message} onChange={(e) => setMessage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void sendMessage(e); } }} rows={2} className="min-h-[48px] resize-none" placeholder={`${subject.name}에 대해 질문해 보세요. (Enter 전송, Shift+Enter 줄바꿈)`} disabled={sending} />
+                <Textarea value={message} onChange={(e) => setMessage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void sendMessage(); } }} rows={2} className="min-h-[48px] resize-none" placeholder={`${subject.name}에 대해 질문해 보세요. (Enter 전송, Shift+Enter 줄바꿈)`} disabled={sending} />
                 <Button type="submit" size="icon" className="h-12 w-12 shrink-0" disabled={sending || !message.trim()} aria-label="메시지 전송"><Send className="h-4 w-4" /></Button>
               </div>
             </form>
