@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,7 +19,6 @@ export const Route = createFileRoute("/auth")({
 type Mode = "signin" | "signup";
 
 function AuthPage() {
-  const navigate = useNavigate();
   const { mode } = Route.useSearch();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,12 +29,12 @@ function AuthPage() {
     let active = true;
     supabase.auth.getSession().then(({ data, error }) => {
       if (error) console.error("Session restore failed:", error.message);
-      if (active && data.session) navigate({ to: "/dashboard", replace: true });
+      if (active && data.session) window.location.replace("/dashboard");
     }).catch((error) => console.error("Session restore failed:", error));
 
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (active && session && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
-        navigate({ to: "/dashboard", replace: true });
+        window.location.replace("/dashboard");
       }
     });
 
@@ -87,7 +86,7 @@ function AuthPage() {
 
         if (data.session) {
           toast.success("회원가입이 완료되었습니다.");
-          await navigate({ to: "/dashboard", replace: true });
+          window.location.replace("/dashboard");
         } else {
           setNeedsConfirmation(true);
         }
@@ -98,7 +97,10 @@ function AuthPage() {
         });
         if (error) throw error;
         if (!data.session) throw new Error("로그인 세션을 확인하지 못했습니다.");
-        await navigate({ to: "/dashboard", replace: true });
+        const { data: verified, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!verified.session?.user) throw new Error("로그인 세션이 저장되지 않았습니다. 다시 시도해 주세요.");
+        window.location.replace("/dashboard");
       }
     } catch (error) {
       showError(error);
@@ -113,11 +115,14 @@ function AuthPage() {
     try {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: new URL("/auth", window.location.origin).toString() },
+        options: {
+          redirectTo: new URL("/auth", window.location.origin).toString(),
+          skipBrowserRedirect: true,
+        },
       });
       if (error) throw error;
       if (!data.url) throw new Error("Google 인증 주소를 받지 못했습니다.");
-      window.location.assign(data.url);
+      window.location.href = data.url;
     } catch (error) {
       showError(error);
       setBusy(false);
