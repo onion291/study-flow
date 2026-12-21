@@ -71,7 +71,7 @@ function Dashboard() {
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
-          <section className="space-y-3 lg:col-span-2">
+          <section data-tour="today-study" className="space-y-3 lg:col-span-2">
             <h2 className="font-semibold">오늘의 학습</h2>
             {todayOverload && (
               <p className="flex items-center gap-2 rounded-xl bg-warning/10 p-3 text-sm text-warning-foreground"><AlertTriangle className="h-4 w-4" /> 오늘 학습량이 많아요 ({todayOverload}).</p>
