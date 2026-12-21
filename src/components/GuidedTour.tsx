@@ -7,7 +7,7 @@ const steps = [
   { path: "/weekly", target: "subjects", title: "1. 과목 추가", body: "먼저 공부할 과목을 등록해 주세요. 과목 이름을 입력하고 ‘추가’를 누르면 목록에 저장됩니다." },
   { path: "/weekly", target: "weekdays", title: "2. 요일별 과목 설정", body: "각 요일에서 공부하는 날을 켜고, 그날 공부할 과목을 선택하세요. 선택한 요일에 맞춰 학습량이 배분됩니다." },
   { path: "/textbooks/new", target: "textbook-form", title: "3. 교재와 학습 범위 입력", body: "교재 이름과 과목을 고르고 페이지·문제 수·DAY 중 분량 유형을 선택하세요. 시작 범위와 끝 범위, 이미 완료한 분량, 시작일과 목표 완료일도 입력합니다." },
-  { path: "/textbooks/new", target: "plan-preview", title: "4. 자동 계획 확인 및 저장", body: "‘학습 계획 미리보기’를 누르면 가능한 학습일에 분량이 나뉩니다. 생성된 계획을 확인한 뒤 ‘이 계획으로 저장하기’를 눌러 등록하세요." },
+  { path: "/textbooks/new", target: "textbook-form", title: "4. 자동 계획 확인 및 저장", body: "입력을 마친 뒤 ‘학습 계획 미리보기’를 누르세요. 아래에 생성된 계획을 확인하고 ‘이 계획으로 저장하기’를 누르면 교재와 일정이 등록됩니다." },
   { path: "/dashboard", target: "today-study", title: "5. 매일 학습 관리", body: "대시보드에서 오늘 할 공부와 진행 상황을 확인하세요. 달력에서는 날짜별 계획을 살펴보고, 교재 상세 화면에서는 진행률과 일정을 관리할 수 있습니다." },
 ];
 
