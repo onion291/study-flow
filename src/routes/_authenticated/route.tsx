@@ -3,6 +3,7 @@ import { LayoutDashboard, CalendarDays, BookOpen, Settings2, LogOut, MessageCirc
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { GuidedTour } from "@/components/GuidedTour";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -59,6 +60,7 @@ function AppShell() {
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <span className="hidden text-xs text-muted-foreground sm:inline">{user.email}</span>
+            <GuidedTour />
             <Button variant="ghost" size="sm" onClick={signOut}>
               <LogOut /> 로그아웃
             </Button>
