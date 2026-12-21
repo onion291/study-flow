@@ -71,11 +71,11 @@ function NewTextbook() {
       <h1 className="text-2xl font-bold">새 교재 추가</h1>
       <Link to="/calendar" className="inline-flex text-sm text-accent underline">달력 · 제외 날짜 설정 ({excludedDates.length}일)</Link>
       {exclusionsError && <p className="text-sm text-destructive">제외 날짜를 불러오지 못했습니다. 다시 시도해 주세요.</p>}
-      <div className="card-soft p-5 sm:p-6">
+      <div data-tour="textbook-form" className="card-soft p-5 sm:p-6">
         <TextbookForm initial={values ?? emptyTextbook()} submitLabel={values ? "다시 계산하기" : "학습 계획 미리보기"} onSubmit={setValues} busy={exclusionsLoading || exclusionsError} />
       </div>
       {plan && values && (
-        <div className="card-soft space-y-4 p-5 sm:p-6">
+        <div data-tour="plan-preview" className="card-soft space-y-4 p-5 sm:p-6">
           <h2 className="text-lg font-semibold">자동 생성된 계획</h2>
           <PlanPreview result={plan.result} unitType={values.unit_type} remaining={plan.remaining} overloads={plan.overloads} suggestedEnd={plan.suggested} />
           {plan.result.ok && (
