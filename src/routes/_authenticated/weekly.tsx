@@ -72,7 +72,7 @@ function WeeklyPage() {
         <p className="mt-1 text-sm text-muted-foreground">여기서 정한 요일에만 해당 과목의 학습량이 배분돼요. 변경 사항은 바로 저장됩니다.</p>
       </div>
 
-      <section className="card-soft p-5">
+      <section data-tour="subjects" className="card-soft p-5">
         <h2 className="font-semibold">내 과목</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           {subjects.map((s) =>
@@ -97,7 +97,7 @@ function WeeklyPage() {
         </form>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <section data-tour="weekdays" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {ORDER.map((wd) => {
           const w = weekdays.find((x) => x.weekday === wd);
           if (!w) return null;
